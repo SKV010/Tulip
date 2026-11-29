@@ -1,0 +1,31 @@
+[package]
+name = "tulip-studio"
+version = "1.0.0"
+edition = "2021"
+description = "Tulip PC Studio – native desktop server for Tulip AR drawing app"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+uuid = { version = "1", features = ["v4"] }
+tracing = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+parking_lot = "0.12"
+png = "0.18"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+strip = true
+lto = "thin"
+opt-level = "s"
+codegen-units = 1
+
+[[bin]]
+name = "TulipStudio"
+path = "src/main.rs"

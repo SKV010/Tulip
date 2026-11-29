@@ -1,0 +1,34 @@
+# Android / Gradle
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+
+# Rust / Tauri / Node
+src-tauri/target/
+src-tauri/gen/
+node_modules/
+
+# Release artifacts, models, and native binaries
+release/
+models/
+bin/
+bin_cuda/
+data/
+*.gguf
+*.safetensors
+*.exe
+*.dll
+
+# OS / IDE
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+.DS_Store

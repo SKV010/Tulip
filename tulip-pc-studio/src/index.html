@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tulip PC Studio</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-tab="local-render">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Local Render</span>
+        </button>
+        <button class="nav-btn" data-tab="queue">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Queue</span>
+          <span class="badge" id="nav-queue-badge" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-tab="styles">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span id="nav-styles-label">Styles (27)</span>
+        </button>
+        <button class="nav-btn" data-tab="history">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-btn" data-tab="logs">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Logs</span>
+        </button>
+      </nav>
+
+      <!-- Pinned Compact Server & GPU Pill -->
+      <div class="sidebar-footer">
+        <div class="server-gpu-pill">
+          <div class="sgp-status-row">
+            <div class="sgp-state">
+              <span class="dot off" id="server-status-dot"></span>
+              <span class="sgp-title" id="server-status-label">Stopped</span>
+            </div>
+            <div class="sgp-engine" title="GPU Engine Status">
+              <span class="dot off" id="sd-server-dot"></span>
+              <span id="sd-server-label">Idle</span>
+            </div>
+          </div>
+          <div class="sgp-actions-row">
+            <button class="btn btn-primary btn-xs sgp-toggle-btn" id="btn-toggle-server">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>Start Server</span>
+            </button>
+            <button class="icon-btn" id="btn-unload-gpu" title="Reset CUDA — Stop sd-server.exe, release VRAM/RAM, and reset circuit-breakers" aria-label="Reset CUDA">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <main class="content">
+        <!-- DASHBOARD TAB -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <header class="page-header">
+            <h1>Dashboard</h1>
+            <div class="header-actions">
+              <span class="status-chip ok" id="fw-chip" hidden>Firewall OK</span>
+              <button class="btn btn-xs btn-accent-outline" id="btn-firewall" hidden>
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Add Firewall Rules</span>
+              </button>
+            </div>
+          </header>
+
+          <div id="missing-banner" class="alert-banner" hidden></div>
+
+          <div class="dashboard-stack">
+            <!-- Top Hero Strip: Live Activity & Quick Presets -->
+            <div class="hero-grid">
+              <!-- Left: Live Status Card -->
+              <div class="card live-card" id="live-status-card">
+                <div class="live-idle-view" id="live-idle-view">
+                  <div class="live-head">
+                    <div class="live-badge-row">
+                      <span class="pulse-dot ready" id="live-ready-dot"></span>
+                      <span class="live-state-title">Ready for Tulip</span>
+                    </div>
+                    <span class="status-chip off" id="live-port-chip">TCP 8765</span>
+                  </div>
+                  <div class="live-meta-grid">
+                    <div class="live-meta-item">
+                      <span class="meta-label">Phone IP</span>
+                      <strong class="meta-value tabular" id="phone-ip">Waiting for Tulip app…</strong>
+                    </div>
+                    <div class="live-meta-item">
+                      <span class="meta-label">Last Heartbeat</span>
+                      <span class="meta-value tabular" id="phone-seen">—</span>
+                    </div>
+                  </div>
+                  <div class="net-pills" id="net-interfaces"></div>
+                </div>
+
+                <div class="live-active-view" id="live-active-view" hidden>
+                  <div class="live-head">
+                    <div class="live-badge-row">
+                      <span class="pulse-dot rendering"></span>
+                      <span class="live-state-title">Rendering</span>
+                    </div>
+                    <div class="live-timer-wrap">
+                      <span class="live-timer tabular" id="live-elapsed">0.0s</span>
+                      <button class="btn btn-xs btn-danger-outline" id="btn-live-cancel">
+                        <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        <span>Cancel</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="live-job-details">
+                    <div class="live-job-style" id="live-job-style">clean_line_art</div>
+                    <div class="live-job-chips">
+                      <span class="meta-pill tabular" id="live-job-res">768 px</span>
+                      <span class="meta-pill" id="live-job-backend">CUDA 12</span>
+                      <span class="meta-pill" id="live-job-source">phone</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: 1-Click Quality Presets -->
+              <div class="card presets-card">
+                <div class="presets-head">
+                  <h2>Quality Presets</h2>
+                  <label class="switch-label compact" title="Output 2× Crisp Upscale">
+                    <input type="checkbox" class="switch-input" id="cfg-upscale-2x" />
+                    <span>2× Upscale</span>
+                  </label>
+                </div>
+
+                <div class="preset-pills" id="preset-pills">
+                  <button type="button" class="preset-pill" data-res="512" data-steps="4">
+                    <span class="preset-name">
+                      <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                      <span>Fast</span>
+                    </span>
+                    <span class="preset-spec tabular">512 px · 4 steps</span>
+                  </button>
+                  <button type="button" class="preset-pill active" data-res="768" data-steps="4">
+                    <span class="preset-name">
+                      <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+                      <span>Balanced</span>
+                    </span>
+                    <span class="preset-spec tabular">768 px · 4 steps</span>
+                  </button>
+                  <button type="button" class="preset-pill" data-res="1024" data-steps="4">
+                    <span class="preset-name">
+                      <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>
+                      <span>Crisp</span>
+                    </span>
+                    <span class="preset-spec tabular">1024 px · 4 steps</span>
+                  </button>
+                </div>
+
+                <details class="advanced-drawer" id="advanced-drawer">
+                  <summary>
+                    <span class="adv-summary-title">
+                      <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                      <span>Advanced Engine &amp; Network</span>
+                    </span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </summary>
+                  <div class="advanced-body">
+                    <div class="form-grid-3">
+                      <label class="field">
+                        <span>Backend</span>
+                        <select id="cfg-backend">
+                          <option value="auto">Auto (CUDA → CLI → Vulkan)</option>
+                          <option value="cuda_server">CUDA 12 sd-server (Warm)</option>
+                          <option value="cuda_cli">CUDA 12 sd-cli</option>
+                          <option value="vulkan">Vulkan sd-cli (Disk)</option>
+                        </select>
+                      </label>
+                      <label class="field">
+                        <span>Resolution</span>
+                        <select id="cfg-resolution">
+                          <option value="512">512 px</option>
+                          <option value="768">768 px</option>
+                          <option value="1024">1024 px</option>
+                          <option value="1280">1280 px</option>
+                          <option value="1536">1536 px (High VRAM)</option>
+                        </select>
+                      </label>
+                      <label class="field">
+                        <span>CFG Scale</span>
+                        <input type="number" id="cfg-scale" min="0.5" max="5.0" step="0.1" value="1.0" />
+                      </label>
+                    </div>
+                    <div class="adv-row">
+                      <label class="field adv-steps-field">
+                        <span>Steps (<strong class="tabular" id="cfg-steps-val">4</strong>)</span>
+                        <input type="range" id="cfg-steps" min="2" max="8" step="1" value="4" />
+                      </label>
+                      <div class="adv-checks">
+                        <label class="checkbox-label">
+                          <input type="checkbox" id="cfg-auto-start" checked />
+                          <span>Auto-start</span>
+                        </label>
+                        <label class="checkbox-label">
+                          <input type="checkbox" id="cfg-tray" checked />
+                          <span>Minimize to Tray</span>
+                        </label>
+                        <button type="button" class="btn btn-xs btn-accent-outline" id="btn-adv-firewall" hidden>
+                          <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                          <span>Add Firewall Rules</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <!-- Middle Row: Compact Hardware Telemetry -->
+            <div class="card telemetry-card">
+              <div class="telemetry-top">
+                <div class="tel-title-group">
+                  <span class="tel-gpu-name" id="tel-gpu-name">Detecting GPU…</span>
+                  <span class="status-chip warn" id="commit-warn-chip" hidden title="Free commit memory below 4096 MB — CUDA 12 will auto-fallback to Vulkan disk backend">Low Commit (&lt;4 GB)</span>
+                </div>
+                <span class="tel-badge tabular" id="tel-gpu-temp">-- °C · --%</span>
+              </div>
+              <div class="telemetry-strip">
+                <div class="tel-stat">
+                  <div class="meter-label">
+                    <span>VRAM</span>
+                    <span class="tabular" id="tel-vram-text">0 / 0 MB</span>
+                  </div>
+                  <div class="meter-track"><div class="meter-fill" id="tel-vram-bar" style="width:0%"></div></div>
+                </div>
+                <div class="tel-stat">
+                  <div class="meter-label">
+                    <span>System RAM</span>
+                    <span class="tabular" id="tel-ram-text">0 / 0 MB</span>
+                  </div>
+                  <div class="meter-track"><div class="meter-fill" id="tel-ram-bar" style="width:0%"></div></div>
+                </div>
+                <div class="tel-stat">
+                  <div class="meter-label">
+                    <span>Commit Memory</span>
+                    <span class="tabular" id="tel-commit-text">0 / 0 MB</span>
+                  </div>
+                  <div class="meter-track"><div class="meter-fill" id="tel-commit-bar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOCAL RENDER TAB -->
+        <section class="tab-panel" id="tab-local-render">
+          <header class="page-header">
+            <h1>Local Render</h1>
+          </header>
+
+          <div class="local-controls-row">
+            <label class="field local-style-field">
+              <span>Style</span>
+              <select id="drop-style"></select>
+            </label>
+            <label class="field local-res-field">
+              <span>Resolution</span>
+              <select id="drop-res">
+                <option value="512">512 px</option>
+                <option value="768" selected>768 px</option>
+                <option value="1024">1024 px</option>
+                <option value="1536">1536 px</option>
+              </select>
+            </label>
+            <div class="local-browse-wrap">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-browse-files">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Browse Files</span>
+              </button>
+              <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" multiple hidden />
+            </div>
+          </div>
+
+          <div class="local-drop-zone" id="drop-zone">
+            <svg class="local-drop-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div class="local-drop-title">Drop PNG / JPG / WebP images here</div>
+            <div class="local-drop-sub">Files are queued immediately with the selected style &amp; resolution</div>
+          </div>
+        </section>
+
+        <!-- QUEUE TAB -->
+        <section class="tab-panel" id="tab-queue">
+          <header class="page-header">
+            <h1>Render Queue</h1>
+            <div class="header-actions">
+              <button class="btn btn-sm btn-secondary" id="btn-pause-queue">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span>Pause Queue</span>
+              </button>
+              <button class="btn btn-sm btn-danger-outline" id="btn-clear-queue">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Clear Pending</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="queue-section">
+            <h3>Active Render</h3>
+            <div id="queue-active"></div>
+          </div>
+
+          <div class="queue-section">
+            <h3>Waiting in Queue (<span class="tabular" id="queue-pending-count">0</span>)</h3>
+            <div id="queue-pending"></div>
+          </div>
+
+          <div class="queue-section">
+            <div class="queue-section-head">
+              <h3>Recent Jobs</h3>
+              <button class="btn btn-xs btn-secondary" id="btn-clear-recent">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Clear</span>
+              </button>
+            </div>
+            <div id="queue-recent"></div>
+          </div>
+        </section>
+
+        <!-- STYLES TAB -->
+        <section class="tab-panel" id="tab-styles">
+          <header class="page-header">
+            <h1>Styles</h1>
+            <div class="header-actions">
+              <input type="search" id="style-search" class="search-input" placeholder="Search styles…" />
+              <button class="btn btn-sm btn-primary" id="btn-new-style">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>New Style</span>
+              </button>
+              <button class="btn btn-sm btn-secondary" id="btn-restore-deleted-styles" hidden>
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>Restore Built-ins</span>
+              </button>
+              <button class="btn btn-sm btn-danger-outline" id="btn-reset-all-styles">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Reset All</span>
+              </button>
+            </div>
+          </header>
+          <div id="styles-list" class="styles-grid"></div>
+        </section>
+
+        <!-- HISTORY TAB -->
+        <section class="tab-panel" id="tab-history">
+          <header class="page-header">
+            <h1>History</h1>
+            <div class="header-actions">
+              <button class="btn btn-sm btn-secondary" id="btn-history-folder">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Open Folder</span>
+              </button>
+              <button class="btn btn-sm btn-secondary" id="btn-refresh-history">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </header>
+          <div id="history-grid" class="history-grid"></div>
+        </section>
+
+        <!-- LOGS TAB -->
+        <section class="tab-panel" id="tab-logs">
+          <header class="page-header">
+            <h1>Logs</h1>
+            <div class="header-actions">
+              <select id="log-filter" class="log-filter-select">
+                <option value="all">All Logs</option>
+                <option value="http">HTTP</option>
+                <option value="udp">UDP</option>
+                <option value="studio">Engine / Queue</option>
+                <option value="error">Errors</option>
+              </select>
+              <label class="switch-label compact" title="Auto-scroll to latest logs">
+                <input type="checkbox" class="switch-input" id="log-autoscroll" checked />
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="17"/><polyline points="7 12 12 17 17 12"/><line x1="5" y1="21" x2="19" y2="21"/></svg>
+                <span>Auto-scroll</span>
+              </label>
+              <button class="btn btn-sm btn-secondary" id="btn-copy-logs">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy Logs</span>
+              </button>
+              <button class="btn btn-sm btn-secondary" id="btn-clear-logs">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Clear</span>
+              </button>
+            </div>
+          </header>
+          <div id="log-console" class="log-console"></div>
+        </section>
+      </main>
+
+      <!-- Bottom Status Bar -->
+      <footer class="statusbar">
+        <div class="sb-left">
+          <span class="sb-item"><span class="dot off" id="sb-http-dot"></span> TCP 8765</span>
+          <span class="sb-item"><span class="dot off" id="sb-udp-dot"></span> UDP 8766</span>
+          <span class="sb-item tabular" id="sb-renders">0 renders</span>
+          <span class="sb-item tabular" id="sb-errors">0 errors</span>
+        </div>
+        <div class="sb-right muted" id="sb-backend">Backend: Auto</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for History Preview -->
+  <div id="lightbox" class="lightbox" hidden>
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <strong id="lb-title">Render Preview</strong>
+        <button class="btn btn-xs btn-ghost" id="lb-close" aria-label="Close">
+          <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <img id="lb-img" alt="Render preview" />
+      <div class="lightbox-foot">
+        <span class="muted tabular" id="lb-meta"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Custom Style Modal -->
+  <div id="style-modal" class="lightbox" hidden>
+    <div class="lightbox-card modal-form-card">
+      <div class="lightbox-head">
+        <strong id="sm-title">New Custom Style</strong>
+        <button class="btn btn-xs btn-ghost" id="sm-close" aria-label="Close">
+          <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-form-body">
+        <div class="form-grid">
+          <label class="field">
+            <span>Style Name</span>
+            <input type="text" id="sm-name" placeholder="e.g. Watercolor Ink" maxlength="40" />
+          </label>
+          <label class="field">
+            <span>2-Letter Short Code</span>
+            <input type="text" id="sm-code" placeholder="e.g. WC" maxlength="2" style="text-transform:uppercase" />
+          </label>
+        </div>
+        <label class="field" style="margin-top:12px">
+          <span>Prompt</span>
+          <textarea id="sm-prompt" rows="5" placeholder="Convert this photo into... Pure white #FFFFFF unshaded background, crisp black lines only..."></textarea>
+        </label>
+        <div id="sm-error" class="modal-error" hidden></div>
+        <div class="modal-form-foot">
+          <button class="btn btn-sm btn-ghost" id="sm-cancel">Cancel</button>
+          <button class="btn btn-sm btn-primary" id="sm-save">Save Style</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden>
+    <span id="toast-msg"></span>
+    <button type="button" class="toast-link" id="toast-action" hidden>View in Queue</button>
+  </div>
+
+  <script src="scripts/app.js"></script>
+</body>
+</html>
