@@ -165,11 +165,12 @@ impl StudioPaths {
                 is_portable: true,
             }
         } else {
-            let base_dir = std::env::var("TULIP_STUDIO_HOME")
-                .map(PathBuf::from)
-                .ok()
-                .filter(|p| p.exists())
-                .unwrap_or_else(|| exe_dir.to_path_buf());
+            let bench = PathBuf::from(r"E:\ARDrawToolchain\flux2_bench");
+            let base_dir = if bench.exists() {
+                bench
+            } else {
+                exe_dir.to_path_buf()
+            };
             let bin_dir = base_dir.join("bin");
             let models_dir = base_dir.join("models");
             let data_dir = base_dir.clone();

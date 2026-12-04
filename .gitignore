@@ -1,34 +1,40 @@
-# Android / Gradle
-build/
-app/build/
-.gradle/
-.kotlin/
-local.properties
+# Gradle & Android build outputs
+tulip-android/.gradle/
+tulip-android/.kotlin/
+tulip-android/build/
+tulip-android/app/build/
+release/
 *.apk
 *.aab
-*.ap_
 *.jks
 *.keystore
+.agents/
+design/
+Problems/
+research/
+# Local SDK configuration
+tulip-android/local.properties
+AGENTS.md
+PROJECT_CONTEXT.md
+# Rust / Tauri PC Studio build outputs
+tulip-pc-studio/src-tauri/target/
 
-# Rust / Tauri / Node
-src-tauri/target/
-src-tauri/gen/
-node_modules/
-
-# Release artifacts, models, and native binaries
-release/
-models/
-bin/
-bin_cuda/
-data/
-*.gguf
-*.safetensors
-*.exe
-*.dll
-
-# OS / IDE
+# Android Studio / IntelliJ IDE
 .idea/
-.vscode/
 *.iml
-Thumbs.db
+captures/
+
+# OS artifacts
 .DS_Store
+Thumbs.db
+
+# Temp, dumps, and scratch outputs
+scratch/
+*.log
+*.bak
+*.tmp
+*.old
+window_dump.xml
+ui_dump*.xml
+current_screen*.png
+screen_*.png
