@@ -98,8 +98,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -166,6 +168,7 @@ fun NeuralLineArtScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val view = LocalView.current
+    val hapticFeedback = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -278,7 +281,7 @@ fun NeuralLineArtScreen(
                             showExitConfirmDialog = true
                         } else {
                             viewModel.cancelPendingWork()
-                            if (uiState.contourBitmap != null) {
+                            if (uiState.selectedStyleId != null && uiState.contourBitmap != null) {
                                 onApply()
                             } else {
                                 onBack()
@@ -432,17 +435,16 @@ fun NeuralLineArtScreen(
                                     )
                                 }
                             },
-                            onSelect = {
-                                viewModel.onSelectStyle(style.id)
-                                if (isCached) {
-                                    isStyleEditorOpen = true
-                                }
+                            onToggleSelect = {
+                                viewModel.onSelectStyle(style.id, allowToggle = true)
                             },
                             onRerender = { viewModel.rerenderStyle(style.id) },
-                            onLongReset = {
-                                if (viewModel.onResetParamsToDefaults(style.id)) {
-                                    performTwoAxisHaptic(view, TwoAxisHapticType.SELECTION_TICK)
+                            onOpenEditor = {
+                                if (settings.hapticFeedbackEnabled) {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 }
+                                viewModel.onSelectStyle(style.id, allowToggle = false)
+                                isStyleEditorOpen = true
                             }
                         )
                     }
@@ -508,12 +510,13 @@ fun NeuralLineArtScreen(
                 val drawWDp = with(density) { drawW.toDp() }
                 val drawHDp = with(density) { drawH.toDp() }
 
-                androidx.compose.runtime.key(uiState.selectedStyleId) {
+                val activeStyleId = uiState.selectedStyleId ?: com.tulip.app.data.model.NeuralStylePresets.DEFAULT_STYLE_ID
+                androidx.compose.runtime.key(activeStyleId) {
                     NeuralLineArtPreviewStage(
                         referenceBitmap = referenceBitmap,
                         previewWorkingBitmap = uiState.previewWorkingBitmap,
                         contourBitmap = uiState.contourBitmap,
-                        selectedStyleId = uiState.selectedStyleId,
+                        selectedStyleId = activeStyleId,
                         isScrubbing = uiState.isScrubbing,
                         isCompareHolding = uiState.isCompareHolding,
                         isStudioRendering = uiState.isStudioRendering,
@@ -734,9 +737,9 @@ private fun NeuralStylePreviewCard(
     styleValues: Map<String, Float>?,
     inMemoryThumb: Bitmap?,
     loadThumbnail: suspend (String, String) -> Bitmap?,
-    onSelect: () -> Unit,
+    onToggleSelect: () -> Unit,
     onRerender: () -> Unit,
-    onLongReset: () -> Unit
+    onOpenEditor: () -> Unit
 ) {
     val isEnabled = isCached || isQueued || isStudioAvailable
     val interaction = remember { MutableInteractionSource() }
@@ -789,9 +792,9 @@ private fun NeuralStylePreviewCard(
                 enabled = isEnabled,
                 interactionSource = interaction,
                 indication = LocalIndication.current,
-                onClick = onSelect,
-                onLongClickLabel = "Reset style parameters to defaults",
-                onLongClick = onLongReset
+                onClick = onToggleSelect,
+                onLongClickLabel = "Edit style",
+                onLongClick = onOpenEditor
             )
     ) {
         Crossfade(

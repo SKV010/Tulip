@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 
 data class NeuralLineArtUiState(
     val imagePath: String = "",
-    val selectedStyleId: String = NeuralStylePresets.DEFAULT_STYLE_ID,
+    val selectedStyleId: String? = null,
     val availableStyles: List<NeuralStylePreset> = NeuralStylePresets.ALL,
     val cachedStyleIds: Set<String> = emptySet(),
     val styleRevisions: Map<String, Long> = emptyMap(),
@@ -72,13 +72,13 @@ data class NeuralLineArtUiState(
     val controls: List<FilterControlDef> = NeuralLineArtControls.ALL_CONTROLS
 ) {
     val isStudioRendering: Boolean
-        get() = selectedStyleId in queuedStyleIds
+        get() = selectedStyleId != null && selectedStyleId in queuedStyleIds
 
     val isFirstRunHintVisible: Boolean
         get() = !hasCompletedVerticalGesture || !hasCompletedHorizontalGesture
 
     val isApplyReady: Boolean
-        get() = !isStudioRendering && contourBitmap != null
+        get() = selectedStyleId != null && !isStudioRendering && contourBitmap != null
 }
 
 class NeuralLineArtViewModel(application: Application) : AndroidViewModel(application) {
@@ -171,14 +171,18 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
             liveMenuVisible.value = false
             liveMenuPosition.floatValue = 0f
             val effectiveStyleId = _uiState.value.selectedStyleId
-            val existingContour = contourCache[effectiveStyleId] ?: cachedContourBitmap
-            if (existingContour != null) {
+            val existingContour = if (effectiveStyleId != null) {
+                contourCache[effectiveStyleId] ?: cachedContourBitmap
+            } else {
+                null
+            }
+            if (effectiveStyleId != null && existingContour != null) {
                 existingContour.prepareToDraw()
                 contourCache[effectiveStyleId] = existingContour
             }
             _uiState.update {
                 it.copy(
-                    contourBitmap = existingContour ?: it.contourBitmap,
+                    contourBitmap = existingContour ?: if (effectiveStyleId != null) it.contourBitmap else null,
                     renderedThumbnails = thumbnailCache.toMap(),
                     perStyleValues = styleValuesMap.toMap(),
                     isVerticalMenuOpen = false,
@@ -226,10 +230,11 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
             styleValuesMap[effectiveStyleId] = sanitized.values
         }
 
+        val hasInitialSelection = sanitized.isEnabled || cachedContourBitmap != null
         _uiState.update {
             it.copy(
                 imagePath = imagePath,
-                selectedStyleId = effectiveStyleId,
+                selectedStyleId = if (hasInitialSelection) effectiveStyleId else null,
                 availableStyles = syncedStyles,
                 cachedStyleIds = emptySet(),
                 styleRevisions = emptyMap(),
@@ -284,14 +289,15 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
                 }
                 thumbnailCache.putAll(loadedThumbs)
                 _uiState.update { state ->
+                    val shouldSelectRestored = (sanitized.isEnabled || state.selectedStyleId != null) && loadedContour != null
                     state.copy(
-                        selectedStyleId = if (loadedContour != null) targetStyleId else state.selectedStyleId,
+                        selectedStyleId = if (shouldSelectRestored) targetStyleId else state.selectedStyleId,
                         cachedStyleIds = cachedIds,
                         renderedThumbnails = thumbnailCache.toMap(),
-                        contourBitmap = loadedContour ?: state.contourBitmap
+                        contourBitmap = if (shouldSelectRestored) loadedContour else state.contourBitmap
                     )
                 }
-                if (loadedContour != null) {
+                if (sanitized.isEnabled && loadedContour != null) {
                     studioContourCallback?.invoke(rawBitmap, loadedContour)
                 }
             }
@@ -337,11 +343,12 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
                     }
                     val newStyles = catalog.map { NeuralStylePreset(it.id, it.name, it.shortCode) }
                     _uiState.update { st ->
-                        val stillVisible = newStyles.any { it.id == st.selectedStyleId }
-                        val nextSelected = if (stillVisible || st.selectedStyleId in st.queuedStyleIds) {
-                            st.selectedStyleId
-                        } else {
-                            newStyles.first().id
+                        val curSelected = st.selectedStyleId
+                        val stillVisible = curSelected != null && newStyles.any { it.id == curSelected }
+                        val nextSelected = when {
+                            curSelected == null -> null
+                            stillVisible || curSelected in st.queuedStyleIds -> curSelected
+                            else -> null
                         }
                         st.copy(
                             isStudioAvailable = true,
@@ -390,10 +397,21 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun onSelectStyle(styleId: String) {
+    fun onSelectStyle(styleId: String, allowToggle: Boolean = true) {
         val safeStyle = NeuralStylePresets.sanitizeStyleId(styleId)
         val state = _uiState.value
-        if (safeStyle == state.selectedStyleId &&
+        if (allowToggle && safeStyle == state.selectedStyleId) {
+            _uiState.update {
+                it.copy(
+                    selectedStyleId = null,
+                    contourBitmap = null
+                )
+            }
+            _hapticEvents.tryEmit(TwoAxisHapticType.SELECTION_TICK)
+            return
+        }
+        if (!allowToggle &&
+            safeStyle == state.selectedStyleId &&
             safeStyle in state.cachedStyleIds &&
             state.contourBitmap != null &&
             !state.isStudioRendering
@@ -705,10 +723,12 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
         syncAllLiveStates(activeIdx)
         val snapshot = stagedValues.toMap()
         val selectedId = _uiState.value.selectedStyleId
-        if (NeuralLineArtControls.isNeutral(snapshot)) {
-            styleValuesMap.remove(selectedId)
-        } else {
-            styleValuesMap[selectedId] = snapshot
+        if (selectedId != null) {
+            if (NeuralLineArtControls.isNeutral(snapshot)) {
+                styleValuesMap.remove(selectedId)
+            } else {
+                styleValuesMap[selectedId] = snapshot
+            }
         }
         _uiState.update {
             it.copy(
@@ -766,10 +786,12 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
             syncAllLiveStates(activeIdx)
             val snapshot = stagedValues.toMap()
             val selectedId = _uiState.value.selectedStyleId
-            if (NeuralLineArtControls.isNeutral(snapshot)) {
-                styleValuesMap.remove(selectedId)
-            } else {
-                styleValuesMap[selectedId] = snapshot
+            if (selectedId != null) {
+                if (NeuralLineArtControls.isNeutral(snapshot)) {
+                    styleValuesMap.remove(selectedId)
+                } else {
+                    styleValuesMap[selectedId] = snapshot
+                }
             }
             _uiState.update {
                 it.copy(
@@ -810,9 +832,10 @@ class NeuralLineArtViewModel(application: Application) : AndroidViewModel(applic
 
     fun getCommittedState(): NeuralLineArtState {
         val state = _uiState.value
+        val selectedId = state.selectedStyleId
         return NeuralLineArtState(
-            isEnabled = true,
-            styleId = state.selectedStyleId,
+            isEnabled = selectedId != null,
+            styleId = selectedId ?: NeuralStylePresets.DEFAULT_STYLE_ID,
             values = state.currentValues.toMap()
         ).sanitized()
     }

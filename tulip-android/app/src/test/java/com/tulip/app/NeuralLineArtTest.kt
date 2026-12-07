@@ -344,4 +344,16 @@ class NeuralLineArtTest {
         assertEquals(1L, stateOnStyleB.styleRevisions["pencil_sketch"])
         assertEquals(editedA, stateOnStyleB.perStyleValues["pen_sketch"])
     }
+
+    @Test
+    fun testUiState_unselectedStateHasNoActiveRenderOrApplyReady() {
+        val unselected = com.tulip.app.ui.neurallineart.NeuralLineArtUiState(
+            selectedStyleId = null,
+            queuedStyleIds = setOf("pen_sketch"),
+            contourBitmap = null
+        )
+        assertNull(unselected.selectedStyleId)
+        assertFalse(unselected.isStudioRendering)
+        assertFalse(unselected.isApplyReady)
+    }
 }

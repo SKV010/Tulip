@@ -113,8 +113,9 @@ fun TulipApp(
                 currentScreen = Screen.EDITOR
             }
             Screen.NEURAL_LINE_ART -> {
-                val contour = neuralLineArtViewModel.uiState.value.contourBitmap
-                if (contour != null) {
+                val nlaState = neuralLineArtViewModel.uiState.value
+                val contour = nlaState.contourBitmap
+                if (nlaState.selectedStyleId != null && contour != null) {
                     editorViewModel.onApplyNeuralLineArt(
                         neuralLineArtViewModel.getCommittedState(),
                         contour
@@ -283,9 +284,14 @@ fun TulipApp(
                             currentScreen = Screen.EDITOR
                         },
                         onApply = {
-                            val committed = neuralLineArtViewModel.getCommittedState()
-                            val contour = neuralLineArtViewModel.uiState.value.contourBitmap
-                            editorViewModel.onApplyNeuralLineArt(committed, contour)
+                            val nlaState = neuralLineArtViewModel.uiState.value
+                            val contour = nlaState.contourBitmap
+                            if (nlaState.selectedStyleId != null && contour != null) {
+                                editorViewModel.onApplyNeuralLineArt(
+                                    neuralLineArtViewModel.getCommittedState(),
+                                    contour
+                                )
+                            }
                             currentScreen = Screen.EDITOR
                         }
                     )
