@@ -255,7 +255,7 @@ fun EditorScreen(
                         modifier = Modifier.size(fittedWidthDp, fittedHeightDp)
                     ) {
                         CameraPreview(
-                            cameraTransform = uiState.cameraTransform,
+                            cameraTransformProvider = { viewModel.liveTransforms.value.camera },
                             isPaused = uiState.isCameraPaused,
                             isFlashlightOn = uiState.isFlashlightOn,
                             refocusTrigger = uiState.refocusTrigger,

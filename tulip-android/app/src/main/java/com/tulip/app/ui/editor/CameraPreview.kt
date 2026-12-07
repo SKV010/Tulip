@@ -70,7 +70,7 @@ private const val TAG = "TulipCamera"
 
 @Composable
 fun CameraPreview(
-    cameraTransform: Transform2D,
+    cameraTransformProvider: () -> Transform2D = { Transform2D() },
     isPaused: Boolean,
     isFlashlightOn: Boolean,
     refocusTrigger: Int,
@@ -441,10 +441,11 @@ fun CameraPreview(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
-                scaleX = cameraTransform.scale
-                scaleY = cameraTransform.scale
-                translationX = cameraTransform.offset.x
-                translationY = cameraTransform.offset.y
+                val t = cameraTransformProvider()
+                scaleX = t.scale
+                scaleY = t.scale
+                translationX = t.offset.x
+                translationY = t.offset.y
             }
     ) {
         // Live Camera View (TextureView COMPATIBLE Mode)
