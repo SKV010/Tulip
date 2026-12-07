@@ -734,7 +734,8 @@ fun EditorScreen(
                                         color = strobeContentColor,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
