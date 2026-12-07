@@ -1,6 +1,7 @@
 package com.tulip.app
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.tulip.app.data.model.EditorLayout
 import com.tulip.app.data.model.GestureSensitivity
 import com.tulip.app.data.model.TulipSettings
 import com.tulip.app.data.model.TulipTheme
@@ -30,6 +31,7 @@ class TulipSettingsTest {
     fun defaults_matchSpecification() {
         val defaults = TulipSettings()
         assertEquals("tulip_dark", defaults.themeId)
+        assertEquals(EditorLayout.DEFAULT, defaults.editorLayout)
         assertTrue(defaults.studioAutoDiscover)
         assertEquals("", defaults.studioManualHost)
         assertTrue(defaults.keepScreenAwake)
@@ -50,6 +52,17 @@ class TulipSettingsTest {
         assertEquals(TulipTheme.PAPER_LIGHT, TulipTheme.fromId("paper_light"))
         assertEquals(TulipTheme.TULIP_DARK, TulipTheme.fromId("unknown_theme"))
         assertEquals(TulipTheme.TULIP_DARK, TulipTheme.fromId(null))
+    }
+
+    @Test
+    fun editorLayout_mapsIdsAndFallsBackToDefault() {
+        assertEquals(2, EditorLayout.entries.size)
+        assertEquals(EditorLayout.DEFAULT, EditorLayout.fromId("default"))
+        assertEquals(EditorLayout.NEW_LAYOUT, EditorLayout.fromId("new_layout"))
+        assertEquals(EditorLayout.DEFAULT, EditorLayout.fromId("unknown"))
+        assertEquals(EditorLayout.DEFAULT, EditorLayout.fromId(null))
+        assertEquals("Default", EditorLayout.DEFAULT.label)
+        assertEquals("New layout", EditorLayout.NEW_LAYOUT.label)
     }
 
     @Test
@@ -76,6 +89,7 @@ class TulipSettingsTest {
 
         // Update every setting
         repo1.setThemeId(TulipTheme.PAPER_LIGHT.id)
+        repo1.setEditorLayout(EditorLayout.NEW_LAYOUT)
         repo1.setStudioAutoDiscover(false)
         repo1.setStudioManualHost("  10.35.113.15:8765  ")
         repo1.setKeepScreenAwake(false)
@@ -87,6 +101,7 @@ class TulipSettingsTest {
 
         val updated = repo1.settings.first { !it.studioAutoDiscover && !it.confirmBackWhileRendering && !it.keepRenderingInBackground }
         assertEquals("paper_light", updated.themeId)
+        assertEquals(EditorLayout.NEW_LAYOUT, updated.editorLayout)
         assertFalse(updated.studioAutoDiscover)
         assertEquals("10.35.113.15:8765", updated.studioManualHost)
         assertFalse(updated.keepScreenAwake)

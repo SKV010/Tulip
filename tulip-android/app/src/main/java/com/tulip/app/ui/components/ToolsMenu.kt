@@ -86,6 +86,14 @@ fun ToolsMenuFlyout(
     onToggleRecording: () -> Unit = {},
     hasExportableRecording: Boolean = false,
     onExportRecording: () -> Unit = {},
+    includeLayoutControls: Boolean = false,
+    canUndo: Boolean = false,
+    canRedo: Boolean = false,
+    onUndo: () -> Unit = {},
+    onRedo: () -> Unit = {},
+    onOpenMovePanel: () -> Unit = {},
+    onOpenOpacityPanel: () -> Unit = {},
+    onHideUi: () -> Unit = {},
     onComingSoon: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,6 +120,24 @@ fun ToolsMenuFlyout(
         if (currentSubMenu == null) {
             // Main TOOLS List
             Column {
+                if (includeLayoutControls) {
+                    MenuItemRow(
+                        title = "Undo",
+                        leadingIcon = TulipIcons.Undo,
+                        enabled = canUndo,
+                        onClick = onUndo
+                    )
+                    MenuItemRow(
+                        title = "Redo",
+                        leadingIcon = TulipIcons.Redo,
+                        enabled = canRedo,
+                        onClick = onRedo
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
                 ToolSubMenu.values().forEach { subMenu ->
                     MenuItemRow(
                         title = subMenu.label,
@@ -131,6 +157,31 @@ fun ToolsMenuFlyout(
                                 onSelectSubMenu(subMenu)
                             }
                         }
+                    )
+                }
+                if (includeLayoutControls) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    MenuItemRow(
+                        title = "Move",
+                        leadingIcon = TulipIcons.Layers,
+                        onClick = onOpenMovePanel
+                    )
+                    MenuItemRow(
+                        title = "Opacity",
+                        leadingIcon = TulipIcons.Contrast,
+                        onClick = onOpenOpacityPanel
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    MenuItemRow(
+                        title = "Hide",
+                        leadingIcon = TulipIcons.EyeOff,
+                        onClick = onHideUi
                     )
                 }
             }

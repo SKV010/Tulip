@@ -28,8 +28,20 @@ enum class GestureSensitivity(val label: String, val factor: Float) {
     }
 }
 
+enum class EditorLayout(val id: String, val label: String) {
+    DEFAULT("default", "Default"),
+    NEW_LAYOUT("new_layout", "New layout");
+
+    companion object {
+        fun fromId(id: String?): EditorLayout {
+            return entries.firstOrNull { it.id == id } ?: DEFAULT
+        }
+    }
+}
+
 data class TulipSettings(
     val themeId: String = TulipTheme.TULIP_DARK.id,
+    val editorLayout: EditorLayout = EditorLayout.DEFAULT,
     val studioAutoDiscover: Boolean = true,
     val studioManualHost: String = "",
     val keepScreenAwake: Boolean = true,

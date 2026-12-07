@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -13,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,9 +42,11 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ModalBottomSheet
@@ -89,15 +93,19 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tulip.app.data.model.BREAKDOWN_COLORS
 import com.tulip.app.data.model.BreakdownRenderMode
+import com.tulip.app.data.model.EditorLayout
 import com.tulip.app.data.repository.TulipSettingsRepository
 import com.tulip.app.ui.components.BottomControlBar
 import com.tulip.app.ui.components.BottomTab
 import com.tulip.app.ui.components.FocusRing
 import com.tulip.app.ui.components.GridOverlay
+import com.tulip.app.ui.components.MoveTargetSelector
+import com.tulip.app.ui.components.OpacityPanel
 import com.tulip.app.ui.components.RecordingIndicator
 import com.tulip.app.ui.components.StrobeWarningDialog
 import com.tulip.app.ui.components.ToolsMenuFlyout
 import com.tulip.app.ui.components.TulipIcons
+import com.tulip.app.ui.components.TulipSlider
 import com.tulip.app.util.CameraLayoutUtils
 import com.tulip.app.util.StrobeUtils
 import kotlin.math.roundToInt
@@ -125,6 +133,7 @@ fun EditorScreen(
     val settings by remember(context) {
         TulipSettingsRepository.getInstance(context).settings
     }.collectAsState()
+    val isNewLayout = settings.editorLayout == EditorLayout.NEW_LAYOUT
     var currentStageCenter by remember { mutableStateOf(Offset.Zero) }
     var isGridSettingsOpen by remember { mutableStateOf(false) }
     var activeOpacityDragLabel by remember { mutableStateOf<String?>(null) }
@@ -328,7 +337,7 @@ fun EditorScreen(
         // Floating Top Bar: overlaid at top of stage
         if (!uiState.isGuiHidden) {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = if (isNewLayout) Color.Transparent else MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
@@ -353,33 +362,52 @@ fun EditorScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = TulipIcons.BackChevron,
-                        contentDescription = "Exit to Home",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    if (isNewLayout) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = TulipIcons.BackChevron,
+                                contentDescription = "Exit to Home",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = TulipIcons.BackChevron,
+                            contentDescription = "Exit to Home",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                if (!isNewLayout) {
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                // Undo Button: 48dp touch target, 40dp circle, 22dp icon, ~0.35 disabled alpha
-                TopBarCircleButton(
-                    onClick = { viewModel.onUndo() },
-                    enabled = uiState.canUndo,
-                    contentDescription = "Undo",
-                    icon = TulipIcons.Undo
-                )
+                    // Undo Button: 48dp touch target, 40dp circle, 22dp icon, ~0.35 disabled alpha
+                    TopBarCircleButton(
+                        onClick = { viewModel.onUndo() },
+                        enabled = uiState.canUndo,
+                        contentDescription = "Undo",
+                        icon = TulipIcons.Undo
+                    )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                // Redo Button: 48dp touch target, 40dp circle, 22dp icon, ~0.35 disabled alpha
-                TopBarCircleButton(
-                    onClick = { viewModel.onRedo() },
-                    enabled = uiState.canRedo,
-                    contentDescription = "Redo",
-                    icon = TulipIcons.Redo
-                )
+                    // Redo Button: 48dp touch target, 40dp circle, 22dp icon, ~0.35 disabled alpha
+                    TopBarCircleButton(
+                        onClick = { viewModel.onRedo() },
+                        enabled = uiState.canRedo,
+                        contentDescription = "Redo",
+                        icon = TulipIcons.Redo
+                    )
+                }
 
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -540,44 +568,240 @@ fun EditorScreen(
                     )
                 }
 
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
+                if (isNewLayout) {
+                    if (uiState.isBreakdownColorDrawerOpen) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                            ) {
+                                BreakdownColorDrawer(
+                                    selectedColorIndex = uiState.breakdownConfig.colorIndex,
+                                    onSelectColor = { idx -> viewModel.onSetBreakdownColor(idx) },
+                                    onDone = { viewModel.closeBreakdownColorDrawer() },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            var lastTab by remember { mutableStateOf(uiState.activeBottomTab) }
+                            if (uiState.activeBottomTab != null) lastTab = uiState.activeBottomTab
+
+                            AnimatedVisibility(
+                                visible = uiState.activeBottomTab != null,
+                                enter = expandVertically(tween(180), expandFrom = Alignment.Bottom) + fadeIn(tween(180)),
+                                exit = shrinkVertically(tween(140), shrinkTowards = Alignment.Bottom) + fadeOut(tween(140))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = when (lastTab) {
+                                                BottomTab.MOVE -> "Move"
+                                                BottomTab.OPACITY -> "Opacity"
+                                                null -> ""
+                                            },
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = { viewModel.closeBottomTab() },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Close",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+
+                                    AnimatedContent(
+                                        targetState = lastTab,
+                                        transitionSpec = {
+                                            fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+                                        },
+                                        label = "NewLayoutFloatingPanelContent"
+                                    ) { tab ->
+                                        when (tab) {
+                                            BottomTab.MOVE -> {
+                                                MoveTargetSelector(
+                                                    activeTarget = uiState.activeMoveTarget,
+                                                    onTargetSelected = { target -> viewModel.onMoveTargetSelected(target) },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            BottomTab.OPACITY -> {
+                                                OpacityPanel(
+                                                    imageOpacity = uiState.imageOpacity,
+                                                    onImageOpacityChange = { op -> viewModel.onImageOpacityChanged(op) },
+                                                    isImageVisible = uiState.isImageVisible,
+                                                    onToggleImageVisibility = { viewModel.toggleImageVisibility() },
+                                                    gridOpacity = uiState.gridConfig.opacity,
+                                                    onGridOpacityChange = { op -> viewModel.onGridOpacityChanged(op) },
+                                                    isGridVisible = uiState.gridConfig.isVisible,
+                                                    onToggleGridVisibility = { viewModel.onGridVisibilityToggled() },
+                                                    isStrobeActive = uiState.isStrobeActive,
+                                                    strobeSpeed = uiState.strobeSpeed,
+                                                    onToggleStrobe = { viewModel.onToggleStrobe() },
+                                                    onStrobeSpeedChange = { spd -> viewModel.onStrobeSpeedChange(spd) },
+                                                    onActiveDragChanged = { label -> activeOpacityDragLabel = label },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            null -> Unit
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Bottom-left floating Strobe toggle + Image Opacity slider
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                val strobeBg by animateColorAsState(
+                                    targetValue = if (uiState.isStrobeActive) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)
+                                    },
+                                    animationSpec = tween(150),
+                                    label = "newLayoutStrobeBg"
+                                )
+                                val strobeContentColor = if (uiState.isStrobeActive) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(strobeBg)
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (uiState.isStrobeActive) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outline
+                                            },
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = { viewModel.onToggleStrobe() }
+                                        )
+                                        .padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = TulipIcons.ToolStrobe,
+                                        contentDescription = "Strobe",
+                                        tint = strobeContentColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Strobe",
+                                        color = strobeContentColor,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    TulipSlider(
+                                        value = uiState.imageOpacity,
+                                        onValueChange = { op -> viewModel.onImageOpacityChanged(op) },
+                                        valueRange = 0.05f..1.0f,
+                                        defaultValue = 0.8f,
+                                        onDragStateChanged = { dragging ->
+                                            activeOpacityDragLabel = if (dragging) "Image" else null
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (uiState.isBreakdownColorDrawerOpen) {
-                            BreakdownColorDrawer(
-                                selectedColorIndex = uiState.breakdownConfig.colorIndex,
-                                onSelectColor = { idx -> viewModel.onSetBreakdownColor(idx) },
-                                onDone = { viewModel.closeBreakdownColorDrawer() },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            BottomControlBar(
-                                activeTab = uiState.activeBottomTab,
-                                onTabSelected = { tab -> viewModel.onBottomTabSelected(tab) },
-                                activeMoveTarget = uiState.activeMoveTarget,
-                                onMoveTargetSelected = { target -> viewModel.onMoveTargetSelected(target) },
-                                onToggleHide = { viewModel.onToggleGuiHide() },
-                                isImageVisible = uiState.isImageVisible,
-                                onToggleImageVisibility = { viewModel.toggleImageVisibility() },
-                                imageOpacity = uiState.imageOpacity,
-                                onImageOpacityChange = { op -> viewModel.onImageOpacityChanged(op) },
-                                gridOpacity = uiState.gridConfig.opacity,
-                                onGridOpacityChange = { op -> viewModel.onGridOpacityChanged(op) },
-                                isGridVisible = uiState.gridConfig.isVisible,
-                                onToggleGridVisibility = { viewModel.onGridVisibilityToggled() },
-                                isStrobeActive = uiState.isStrobeActive,
-                                strobeSpeed = uiState.strobeSpeed,
-                                onToggleStrobe = { viewModel.onToggleStrobe() },
-                                onStrobeSpeedChange = { spd -> viewModel.onStrobeSpeedChange(spd) },
-                                onOpacityDragChanged = { label -> activeOpacityDragLabel = label },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                        ) {
+                            if (uiState.isBreakdownColorDrawerOpen) {
+                                BreakdownColorDrawer(
+                                    selectedColorIndex = uiState.breakdownConfig.colorIndex,
+                                    onSelectColor = { idx -> viewModel.onSetBreakdownColor(idx) },
+                                    onDone = { viewModel.closeBreakdownColorDrawer() },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
+                                BottomControlBar(
+                                    activeTab = uiState.activeBottomTab,
+                                    onTabSelected = { tab -> viewModel.onBottomTabSelected(tab) },
+                                    activeMoveTarget = uiState.activeMoveTarget,
+                                    onMoveTargetSelected = { target -> viewModel.onMoveTargetSelected(target) },
+                                    onToggleHide = { viewModel.onToggleGuiHide() },
+                                    isImageVisible = uiState.isImageVisible,
+                                    onToggleImageVisibility = { viewModel.toggleImageVisibility() },
+                                    imageOpacity = uiState.imageOpacity,
+                                    onImageOpacityChange = { op -> viewModel.onImageOpacityChanged(op) },
+                                    gridOpacity = uiState.gridConfig.opacity,
+                                    onGridOpacityChange = { op -> viewModel.onGridOpacityChanged(op) },
+                                    isGridVisible = uiState.gridConfig.isVisible,
+                                    onToggleGridVisibility = { viewModel.onGridVisibilityToggled() },
+                                    isStrobeActive = uiState.isStrobeActive,
+                                    strobeSpeed = uiState.strobeSpeed,
+                                    onToggleStrobe = { viewModel.onToggleStrobe() },
+                                    onStrobeSpeedChange = { spd -> viewModel.onStrobeSpeedChange(spd) },
+                                    onOpacityDragChanged = { label -> activeOpacityDragLabel = label },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                 }
@@ -686,6 +910,23 @@ fun EditorScreen(
                     onExportRecording = {
                         viewModel.closeToolsMenu()
                         viewModel.exportRecording(context)
+                    },
+                    includeLayoutControls = isNewLayout,
+                    canUndo = uiState.canUndo,
+                    canRedo = uiState.canRedo,
+                    onUndo = { viewModel.onUndo() },
+                    onRedo = { viewModel.onRedo() },
+                    onOpenMovePanel = {
+                        viewModel.closeToolsMenu()
+                        viewModel.onBottomTabSelected(BottomTab.MOVE)
+                    },
+                    onOpenOpacityPanel = {
+                        viewModel.closeToolsMenu()
+                        viewModel.onBottomTabSelected(BottomTab.OPACITY)
+                    },
+                    onHideUi = {
+                        viewModel.closeToolsMenu()
+                        viewModel.onToggleGuiHide()
                     },
                     onComingSoon = { msg -> viewModel.onComingSoon(msg) }
                 )

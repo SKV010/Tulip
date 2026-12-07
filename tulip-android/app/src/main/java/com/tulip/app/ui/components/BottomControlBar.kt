@@ -175,7 +175,7 @@ fun BottomControlBar(
 }
 
 @Composable
-private fun MoveTargetSelector(
+fun MoveTargetSelector(
     activeTarget: MoveTarget,
     onTargetSelected: (MoveTarget) -> Unit,
     modifier: Modifier = Modifier

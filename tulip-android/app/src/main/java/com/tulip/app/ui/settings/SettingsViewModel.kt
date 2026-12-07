@@ -3,6 +3,7 @@ package com.tulip.app.ui.settings
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.tulip.app.data.model.EditorLayout
 import com.tulip.app.data.model.TulipSettings
 import com.tulip.app.data.repository.PreferencesRepository
 import com.tulip.app.data.repository.TulipSettingsRepository
@@ -232,6 +233,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setKeepRenderingInBackground(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setKeepRenderingInBackground(enabled)
+        }
+    }
+
+    fun setEditorLayout(layout: EditorLayout) {
+        viewModelScope.launch {
+            settingsRepository.setEditorLayout(layout)
         }
     }
 

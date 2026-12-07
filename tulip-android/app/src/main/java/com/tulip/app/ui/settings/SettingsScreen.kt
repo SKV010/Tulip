@@ -35,7 +35,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tulip.app.BuildConfig
+import com.tulip.app.data.model.EditorLayout
 import com.tulip.app.data.model.GestureSensitivity
 import com.tulip.app.data.model.TulipTheme as AppTheme
 import com.tulip.app.ui.theme.TulipRed
@@ -74,6 +80,7 @@ import com.tulip.app.ui.theme.paletteFor
 
 private val StatusGreen = Color(0xFF34C759)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -212,6 +219,86 @@ fun SettingsScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Section 0b: Layouts
+            item {
+                var layoutMenuExpanded by remember { mutableStateOf(false) }
+                SettingsSection(title = "Layouts") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Editor Layout",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ExposedDropdownMenuBox(
+                            expanded = layoutMenuExpanded,
+                            onExpandedChange = { layoutMenuExpanded = it },
+                            modifier = Modifier.width(172.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = settings.editorLayout.label,
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = layoutMenuExpanded)
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                    focusedContainerColor = MaterialTheme.colorScheme.background,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.background
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                modifier = Modifier
+                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = layoutMenuExpanded,
+                                onDismissRequest = { layoutMenuExpanded = false },
+                                containerColor = MaterialTheme.colorScheme.surface
+                            ) {
+                                EditorLayout.entries.forEach { layout ->
+                                    val isSelected = layout == settings.editorLayout
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = layout.label,
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                fontSize = 14.sp,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.setEditorLayout(layout)
+                                            layoutMenuExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

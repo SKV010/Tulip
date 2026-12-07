@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.tulip.app.data.model.EditorLayout
 import com.tulip.app.data.model.GestureSensitivity
 import com.tulip.app.data.model.TulipSettings
 import com.tulip.app.data.model.TulipTheme
@@ -25,6 +26,7 @@ class TulipSettingsRepository internal constructor(
 ) {
     private object Keys {
         val THEME_ID = stringPreferencesKey("settings_theme_id")
+        val EDITOR_LAYOUT = stringPreferencesKey("settings_editor_layout")
         val STUDIO_AUTO_DISCOVER = booleanPreferencesKey("settings_studio_auto_discover")
         val STUDIO_MANUAL_HOST = stringPreferencesKey("settings_studio_manual_host")
         val KEEP_SCREEN_AWAKE = booleanPreferencesKey("settings_keep_screen_awake")
@@ -48,8 +50,10 @@ class TulipSettingsRepository internal constructor(
         val rawSensitivity = prefs[Keys.GESTURE_SENSITIVITY] ?: defaults.gestureSensitivity
         val normalizedSensitivity = GestureSensitivity.fromFactor(rawSensitivity).factor
         val normalizedTheme = TulipTheme.fromId(prefs[Keys.THEME_ID]).id
+        val normalizedLayout = EditorLayout.fromId(prefs[Keys.EDITOR_LAYOUT])
         return TulipSettings(
             themeId = normalizedTheme,
+            editorLayout = normalizedLayout,
             studioAutoDiscover = prefs[Keys.STUDIO_AUTO_DISCOVER] ?: defaults.studioAutoDiscover,
             studioManualHost = prefs[Keys.STUDIO_MANUAL_HOST] ?: defaults.studioManualHost,
             keepScreenAwake = prefs[Keys.KEEP_SCREEN_AWAKE] ?: defaults.keepScreenAwake,
@@ -66,6 +70,10 @@ class TulipSettingsRepository internal constructor(
     suspend fun setThemeId(themeId: String) {
         val normalized = TulipTheme.fromId(themeId).id
         dataStore.edit { it[Keys.THEME_ID] = normalized }
+    }
+
+    suspend fun setEditorLayout(layout: EditorLayout) {
+        dataStore.edit { it[Keys.EDITOR_LAYOUT] = layout.id }
     }
 
     suspend fun setStudioAutoDiscover(enabled: Boolean) {
@@ -104,6 +112,7 @@ class TulipSettingsRepository internal constructor(
     suspend fun resetAll() {
         dataStore.edit { prefs ->
             prefs.remove(Keys.THEME_ID)
+            prefs.remove(Keys.EDITOR_LAYOUT)
             prefs.remove(Keys.STUDIO_AUTO_DISCOVER)
             prefs.remove(Keys.STUDIO_MANUAL_HOST)
             prefs.remove(Keys.KEEP_SCREEN_AWAKE)
