@@ -123,7 +123,11 @@ fun TulipApp(
                 currentScreen = Screen.EDITOR
             }
             Screen.SETTINGS -> currentScreen = settingsReturnScreen
-            Screen.SAVED_DRAWINGS, Screen.EDITOR, Screen.PERMISSION_DENIED -> currentScreen = Screen.HOME
+            Screen.EDITOR -> {
+                editorViewModel.onExitToHome()
+                currentScreen = Screen.HOME
+            }
+            Screen.SAVED_DRAWINGS, Screen.PERMISSION_DENIED -> currentScreen = Screen.HOME
             Screen.HOME -> Unit
         }
     }
@@ -200,6 +204,7 @@ fun TulipApp(
                         imagePath = activeImagePath ?: "",
                         viewModel = editorViewModel,
                         onBack = {
+                            editorViewModel.onExitToHome()
                             currentScreen = Screen.HOME
                         },
                         onNavigateToFilter = {

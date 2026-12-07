@@ -945,11 +945,14 @@ class EditorViewModel @JvmOverloads constructor(
         stopRecording()
         _uiState.update {
             it.copy(
-                isFlashlightOn = false,
                 isToolsMenuOpen = false,
                 isComputingNeuralLineArt = false
             )
         }
+    }
+
+    fun onExitToHome() {
+        _uiState.update { it.copy(isFlashlightOn = false) }
     }
 
     fun onAppBackgrounded() {

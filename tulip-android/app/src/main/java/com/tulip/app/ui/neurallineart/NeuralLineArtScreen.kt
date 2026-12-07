@@ -132,7 +132,6 @@ import com.tulip.app.ui.filter.performTwoAxisHaptic
 import com.tulip.app.ui.filter.rememberIsReducedMotion
 import com.tulip.app.ui.filter.twoAxisPreviewPointerInput
 import com.tulip.app.util.DebugTelemetry
-import com.tulip.app.util.KeepScreenOnEffect
 import com.tulip.app.util.LayerTransformRouter
 import com.tulip.app.util.NeuralLineArtProcessor
 import com.tulip.app.util.Shaders
@@ -159,7 +158,6 @@ fun NeuralLineArtScreen(
         TulipSettingsRepository.getInstance(context).settings
     }.collectAsState()
 
-    KeepScreenOnEffect(keepOn = settings.keepScreenAwake)
     if (BuildConfig.DEBUG) {
         SideEffect {
             DebugTelemetry.onFilterScreenComposition()

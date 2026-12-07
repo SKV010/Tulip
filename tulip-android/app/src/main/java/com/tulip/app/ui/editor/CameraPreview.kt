@@ -9,10 +9,13 @@ import android.util.Log
 import android.util.Rational
 import android.view.Surface
 import androidx.camera.core.CameraControl
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceOrientedMeteringPointFactory
+import androidx.camera.core.TorchState
 import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.ViewPort
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -35,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tulip.app.data.model.RecordingFormat
 import com.tulip.app.data.model.RecordingQuality
@@ -84,7 +89,9 @@ fun CameraPreview(
 
     var previewViewRef by remember { mutableStateOf<PreviewView?>(null) }
     var cameraControlRef by remember { mutableStateOf<CameraControl?>(null) }
+    var cameraInfoRef by remember { mutableStateOf<CameraInfo?>(null) }
     var cameraProviderRef by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    val latestFlashlightOn by rememberUpdatedState(isFlashlightOn)
     var previewUseCaseRef by remember { mutableStateOf<Preview?>(null) }
     var videoCaptureRef by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var activeRecording by remember { mutableStateOf<Recording?>(null) }
@@ -139,14 +146,40 @@ fun CameraPreview(
         }
     }
 
+    fun applyTorchState(control: CameraControl?, info: CameraInfo?, enabled: Boolean) {
+        val ctrl = control ?: return
+        if (info != null && !info.hasFlashUnit()) return
+        try {
+            ctrl.enableTorch(enabled)
+            Log.i(TAG, "Physical camera torch set to: $enabled")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to toggle camera torch", e)
+        }
+    }
+
     // Flashlight (CameraX Torch) Control
-    LaunchedEffect(isFlashlightOn, cameraControlRef) {
-        cameraControlRef?.let { control ->
-            try {
-                control.enableTorch(isFlashlightOn)
-                Log.i(TAG, "Physical camera torch set to: $isFlashlightOn")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to toggle camera torch", e)
+    LaunchedEffect(isFlashlightOn, cameraControlRef, cameraInfoRef) {
+        applyTorchState(cameraControlRef, cameraInfoRef, isFlashlightOn)
+    }
+
+    // Re-apply torch once CameraX reaches CameraState.Type.OPEN after rebinding
+    DisposableEffect(cameraInfoRef, cameraControlRef, lifecycleOwner) {
+        val info = cameraInfoRef
+        val control = cameraControlRef
+        if (info == null || control == null || !info.hasFlashUnit()) {
+            onDispose {}
+        } else {
+            val observer = Observer<CameraState> { state ->
+                if (state.type == CameraState.Type.OPEN &&
+                    latestFlashlightOn &&
+                    info.torchState.value != TorchState.ON
+                ) {
+                    applyTorchState(control, info, true)
+                }
+            }
+            info.cameraState.observe(lifecycleOwner, observer)
+            onDispose {
+                info.cameraState.removeObserver(observer)
             }
         }
     }
@@ -199,6 +232,8 @@ fun CameraPreview(
                 useCaseGroup
             )
             cameraControlRef = camera.cameraControl
+            cameraInfoRef = camera.cameraInfo
+            applyTorchState(camera.cameraControl, camera.cameraInfo, latestFlashlightOn)
             triggerAutoFocusAndLock(camera.cameraControl, lastFocusPoint)
             Log.w(TAG, "CameraX rebound concurrently with quality: ${recordingQuality.label} in 3:4 ViewPort (rotation=$displayRotation) and re-locked single-shot AF.")
         } catch (exc: Exception) {
@@ -476,6 +511,8 @@ fun CameraPreview(
                             )
 
                             cameraControlRef = camera.cameraControl
+                            cameraInfoRef = camera.cameraInfo
+                            applyTorchState(camera.cameraControl, camera.cameraInfo, latestFlashlightOn)
                             triggerAutoFocusAndLock(camera.cameraControl, lastFocusPoint)
                             Log.w(TAG, "Successfully bound Preview and VideoCapture (${recordingQuality.label}) in 3:4 ViewPort (rotation=$displayRotation) and locked single-shot AF at center.")
                         } catch (exc: Exception) {

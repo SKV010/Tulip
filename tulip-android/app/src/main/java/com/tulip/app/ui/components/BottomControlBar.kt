@@ -1,13 +1,15 @@
 package com.tulip.app.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,46 +87,57 @@ fun BottomControlBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             // Expandable Top Section (Panel)
+            var lastTab by remember { mutableStateOf(activeTab) }
+            if (activeTab != null) lastTab = activeTab
+
             AnimatedVisibility(
-                visible = activeTab == BottomTab.MOVE,
-                enter = slideInVertically(tween(180)) { it / 3 } + fadeIn(tween(180)),
-                exit = slideOutVertically(tween(140)) { it / 3 } + fadeOut(tween(140))
+                visible = activeTab != null,
+                enter = expandVertically(tween(180), expandFrom = Alignment.Bottom) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(140), shrinkTowards = Alignment.Bottom) + fadeOut(tween(140))
             ) {
-                MoveTargetSelector(
-                    activeTarget = activeMoveTarget,
-                    onTargetSelected = onMoveTargetSelected,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                )
-            }
-            AnimatedVisibility(
-                visible = activeTab == BottomTab.OPACITY,
-                enter = slideInVertically(tween(180)) { it / 3 } + fadeIn(tween(180)),
-                exit = slideOutVertically(tween(140)) { it / 3 } + fadeOut(tween(140))
-            ) {
-                OpacityPanel(
-                    imageOpacity = imageOpacity,
-                    onImageOpacityChange = onImageOpacityChange,
-                    isImageVisible = isImageVisible,
-                    onToggleImageVisibility = onToggleImageVisibility,
-                    gridOpacity = gridOpacity,
-                    onGridOpacityChange = onGridOpacityChange,
-                    isGridVisible = isGridVisible,
-                    onToggleGridVisibility = onToggleGridVisibility,
-                    isStrobeActive = isStrobeActive,
-                    strobeSpeed = strobeSpeed,
-                    onToggleStrobe = onToggleStrobe,
-                    onStrobeSpeedChange = onStrobeSpeedChange,
-                    onActiveDragChanged = onOpacityDragChanged,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                )
+                AnimatedContent(
+                    targetState = lastTab,
+                    transitionSpec = {
+                        fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+                    },
+                    label = "BottomPanelContent"
+                ) { tab ->
+                    when (tab) {
+                        BottomTab.MOVE -> {
+                            MoveTargetSelector(
+                                activeTarget = activeMoveTarget,
+                                onTargetSelected = onMoveTargetSelected,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                            )
+                        }
+                        BottomTab.OPACITY -> {
+                            OpacityPanel(
+                                imageOpacity = imageOpacity,
+                                onImageOpacityChange = onImageOpacityChange,
+                                isImageVisible = isImageVisible,
+                                onToggleImageVisibility = onToggleImageVisibility,
+                                gridOpacity = gridOpacity,
+                                onGridOpacityChange = onGridOpacityChange,
+                                isGridVisible = isGridVisible,
+                                onToggleGridVisibility = onToggleGridVisibility,
+                                isStrobeActive = isStrobeActive,
+                                strobeSpeed = strobeSpeed,
+                                onToggleStrobe = onToggleStrobe,
+                                onStrobeSpeedChange = onStrobeSpeedChange,
+                                onActiveDragChanged = onOpacityDragChanged,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                            )
+                        }
+                        null -> Unit
+                    }
+                }
             }
 
             // Primary Tabs Row (MOVE | OPACITY | HIDE)

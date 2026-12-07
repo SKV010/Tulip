@@ -95,7 +95,6 @@ import com.tulip.app.ui.theme.TulipInk
 import com.tulip.app.ui.theme.TulipPurpleLight
 import com.tulip.app.ui.theme.TulipPurpleStart
 import com.tulip.app.util.DebugTelemetry
-import com.tulip.app.util.KeepScreenOnEffect
 import com.tulip.app.util.LayerTransformRouter
 import com.tulip.app.util.Shaders
 import kotlinx.coroutines.flow.collectLatest
@@ -130,7 +129,6 @@ fun FilterScreen(
         TulipSettingsRepository.getInstance(context).settings
     }.collectAsState()
 
-    KeepScreenOnEffect(keepOn = settings.keepScreenAwake)
     if (BuildConfig.DEBUG) {
         androidx.compose.runtime.SideEffect {
             com.tulip.app.util.DebugTelemetry.onFilterScreenComposition()
