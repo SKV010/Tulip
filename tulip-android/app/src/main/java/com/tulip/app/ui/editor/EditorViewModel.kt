@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -505,6 +506,31 @@ class EditorViewModel @JvmOverloads constructor(
         persistVisualModeState(current.imagePath)
     }
 
+    fun onSelectNeuralLineArtPreset(styleId: String) {
+        val current = _uiState.value
+        val sanitizedId = com.tulip.app.data.model.NeuralStylePresets.sanitizeStyleId(styleId)
+        val nextNlaState = current.neuralLineArtState.copy(isEnabled = true, styleId = sanitizedId)
+        val nextModes = VisualModeRouter.applyNeuralLineArt(nextNlaState, current.activeFilter)
+        val sameStyleCached = if (current.neuralLineArtState.styleId == sanitizedId) {
+            current.neuralLineArtContourBitmap
+        } else {
+            null
+        }
+        _uiState.update {
+            it.copy(
+                breakdownState = it.breakdownState.copy(isBreakdownActive = nextModes.isBreakdownActive),
+                activeFilter = nextModes.activeFilter,
+                isFilterActive = nextModes.isFilterActive,
+                neuralLineArtState = nextModes.neuralLineArt,
+                neuralLineArtContourBitmap = sameStyleCached
+            )
+        }
+        if (sameStyleCached == null) {
+            ensureNeuralLineArtContourComputed(styleId = sanitizedId, renderIfMissing = true)
+        }
+        persistVisualModeState(current.imagePath)
+    }
+
     fun setNeuralLineArtContourBitmap(expectedSourceBitmap: Bitmap?, contourBitmap: Bitmap) {
         val current = _uiState.value
         if (expectedSourceBitmap != null && current.referenceBitmap !== expectedSourceBitmap) {
@@ -521,11 +547,12 @@ class EditorViewModel @JvmOverloads constructor(
     fun ensureNeuralLineArtContourComputed(
         bmp: Bitmap? = _uiState.value.referenceBitmap,
         expectedPath: String = _uiState.value.imagePath,
-        styleId: String = _uiState.value.neuralLineArtState.styleId
+        styleId: String = _uiState.value.neuralLineArtState.styleId,
+        renderIfMissing: Boolean = false
     ) {
         val bitmap = bmp ?: _uiState.value.referenceBitmap ?: return
         val current = _uiState.value
-        if (current.isComputingNeuralLineArt) {
+        if (current.isComputingNeuralLineArt && !renderIfMissing) {
             return
         }
         _uiState.update { it.copy(isComputingNeuralLineArt = true) }
@@ -538,7 +565,41 @@ class EditorViewModel @JvmOverloads constructor(
                         context = app,
                         imagePath = expectedPath,
                         styleId = styleId
-                    ) ?: run {
+                    ) ?: if (renderIfMissing) {
+                        val settings = com.tulip.app.data.repository.TulipSettingsRepository
+                            .getInstance(app)
+                            .settings
+                            .value
+                        val lastHost = preferencesRepository.lastStudioHostFlow.firstOrNull()
+                        val target = com.tulip.app.util.NeuralStudioClient.resolveStudioTarget(
+                            lastSavedHost = lastHost,
+                            autoDiscover = settings.studioAutoDiscover,
+                            manualHost = settings.studioManualHost
+                        )
+                        if (target != null) {
+                            val formatted = com.tulip.app.util.NeuralStudioClient.formatHostAndPort(
+                                target.first,
+                                target.second
+                            )
+                            if (formatted != lastHost) {
+                                preferencesRepository.setLastStudioHost(formatted)
+                            }
+                            val pngBytes = com.tulip.app.util.NeuralStudioClient.renderContourPng(
+                                host = target.first,
+                                sourceBitmap = bitmap,
+                                styleId = styleId,
+                                port = target.second
+                            )
+                            com.tulip.app.util.NeuralLineArtProcessor.saveStudioContour(
+                                context = app,
+                                imagePath = expectedPath,
+                                styleId = styleId,
+                                studioPngBytes = pngBytes
+                            )
+                        } else {
+                            null
+                        }
+                    } else {
                         val firstCached = com.tulip.app.util.NeuralLineArtProcessor
                             .getCachedStyleIds(app, expectedPath)
                             .firstOrNull()

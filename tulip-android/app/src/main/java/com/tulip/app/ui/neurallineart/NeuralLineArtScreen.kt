@@ -5,8 +5,6 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -18,14 +16,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +43,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -61,55 +54,33 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -119,34 +90,19 @@ import com.tulip.app.BuildConfig
 import com.tulip.app.data.model.NeuralLineArtControls
 import com.tulip.app.data.model.NeuralLineArtState
 import com.tulip.app.data.model.NeuralStylePreset
-import com.tulip.app.data.model.TraceColorMath
 import com.tulip.app.data.repository.TulipSettingsRepository
-import com.tulip.app.ui.filter.FilterBottomHud
-import com.tulip.app.ui.filter.FilterParameterModalSheet
-import com.tulip.app.ui.filter.FloatingParameterMenu
-import com.tulip.app.ui.filter.PreviewViewportHolder
-import com.tulip.app.ui.filter.ScrubParameter
-import com.tulip.app.ui.filter.SettleJobHolder
-import com.tulip.app.ui.filter.TwoAxisFirstRunGhostHint
-import com.tulip.app.ui.filter.TwoAxisHapticType
-import com.tulip.app.ui.filter.TwoAxisStageHost
 import com.tulip.app.ui.filter.performTwoAxisHaptic
 import com.tulip.app.ui.filter.rememberIsReducedMotion
-import com.tulip.app.ui.filter.twoAxisPreviewPointerInput
 import com.tulip.app.util.DebugTelemetry
-import com.tulip.app.util.LayerTransformRouter
 import com.tulip.app.util.NeuralLineArtProcessor
 import com.tulip.app.util.Shaders
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NeuralLineArtScreen(
     viewModel: NeuralLineArtViewModel,
@@ -168,9 +124,7 @@ fun NeuralLineArtScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val view = LocalView.current
-    val hapticFeedback = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -183,19 +137,11 @@ fun NeuralLineArtScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    val density = LocalDensity.current
     val isReducedMotion = rememberIsReducedMotion()
-    var isStyleEditorOpen by remember(referenceBitmap) { mutableStateOf(false) }
-    var isDarkPreviewBg by remember(settings.defaultLineArtDarkBg) {
-        mutableStateOf(settings.defaultLineArtDarkBg)
-    }
     var showExitConfirmDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = isStyleEditorOpen) {
-        isStyleEditorOpen = false
-    }
     BackHandler(
-        enabled = !isStyleEditorOpen &&
+        enabled = uiState.queuedStyleIds.isNotEmpty() &&
             uiState.queuedStyleIds.isNotEmpty() &&
             settings.confirmBackWhileRendering
     ) {
@@ -210,50 +156,6 @@ fun NeuralLineArtScreen(
         }
     }
 
-    val inspectScaleState = remember {
-        mutableFloatStateOf(LayerTransformRouter.ScaleLimits.MIN_FILTER_PREVIEW_SCALE)
-    }
-    val inspectOffsetState = remember { mutableStateOf(Offset.Zero) }
-    val viewportHolder = remember { PreviewViewportHolder() }
-    val settleJobHolder = remember { SettleJobHolder() }
-
-    LaunchedEffect(referenceBitmap) {
-        settleJobHolder.job?.cancel()
-        inspectScaleState.floatValue = LayerTransformRouter.ScaleLimits.MIN_FILTER_PREVIEW_SCALE
-        inspectOffsetState.value = Offset.Zero
-    }
-
-    val stageHost = remember(viewModel) {
-        object : TwoAxisStageHost {
-            override fun isGestureDisabled(): Boolean {
-                val st = viewModel.uiState.value
-                return st.isStudioRendering || st.contourBitmap == null
-            }
-
-            override fun buildScrubParameters(): List<ScrubParameter> = viewModel.buildScrubParameters()
-            override fun onMenuVisibilityChange(visible: Boolean, highlightedIndex: Int) =
-                viewModel.onMenuVisibilityChange(visible, highlightedIndex)
-            override fun onMenuRawScroll(rawIndexFloat: Float) =
-                viewModel.onMenuRawScroll(rawIndexFloat)
-            override fun onSelectControlIndex(index: Int, emitHaptic: Boolean) =
-                viewModel.onSelectControlIndex(index, emitHaptic)
-            override fun onRawValueUpdate(paramId: String, rawValue: Float) =
-                viewModel.onRawValueUpdate(paramId, rawValue)
-            override fun onValueLiveUpdate(paramId: String, newValue: Float) =
-                viewModel.onValueLiveUpdate(paramId, newValue)
-            override fun onCommitScrub(paramId: String, prevValue: Float, nextValue: Float) =
-                viewModel.onCommitScrub(paramId, prevValue, nextValue)
-            override fun onCompareStateChange(isComparing: Boolean) =
-                viewModel.onCompareStateChange(isComparing)
-            override fun onScrubStateChange(isScrubbing: Boolean) =
-                viewModel.onScrubStateChange(isScrubbing)
-        }
-    }
-
-    val selectedStyleLabel = remember(uiState.availableStyles, uiState.selectedStyleId) {
-        uiState.availableStyles.firstOrNull { it.id == uiState.selectedStyleId }?.label
-            ?: "Style Editor"
-    }
 
     Column(
         modifier = modifier
@@ -275,9 +177,7 @@ fun NeuralLineArtScreen(
             ) {
                 IconButton(
                     onClick = {
-                        if (isStyleEditorOpen) {
-                            isStyleEditorOpen = false
-                        } else if (uiState.queuedStyleIds.isNotEmpty() && settings.confirmBackWhileRendering) {
+                        if (uiState.queuedStyleIds.isNotEmpty() && settings.confirmBackWhileRendering) {
                             showExitConfirmDialog = true
                         } else {
                             viewModel.cancelPendingWork()
@@ -300,16 +200,8 @@ fun NeuralLineArtScreen(
                 Spacer(modifier = Modifier.weight(1f))
 
                 Text(
-                    text = when {
-                        isStyleEditorOpen && uiState.isCompareHolding -> "Original"
-                        isStyleEditorOpen -> selectedStyleLabel
-                        else -> "Neural Line Art"
-                    },
-                    color = if (isStyleEditorOpen && uiState.isCompareHolding) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    text = "Neural Line Art",
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -322,7 +214,6 @@ fun NeuralLineArtScreen(
             }
         }
 
-        if (!isStyleEditorOpen) {
             // --- Mode 1: Full-Screen Vertical Style Gallery ---
             val queuedPulseAlpha = if (uiState.queuedStyleIds.isNotEmpty() && !isReducedMotion) {
                 val pulseTransition = rememberInfiniteTransition(label = "queuedTilePulse")
@@ -438,253 +329,11 @@ fun NeuralLineArtScreen(
                             onToggleSelect = {
                                 viewModel.onSelectStyle(style.id, allowToggle = true)
                             },
-                            onRerender = { viewModel.rerenderStyle(style.id) },
-                            onOpenEditor = {
-                                if (settings.hapticFeedbackEnabled) {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                }
-                                viewModel.onSelectStyle(style.id, allowToggle = false)
-                                isStyleEditorOpen = true
-                            }
+                            onRerender = { viewModel.rerenderStyle(style.id) }
                         )
                     }
                 }
             }
-        } else {
-            // --- Mode 2: Dedicated Style Editor (Live Preview + Docked Controls) ---
-
-        // --- Main Preview Stage ---
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clipToBounds()
-                .semantics {
-                    val stateVal = viewModel.uiState.value
-                    val def = stateVal.controls.getOrNull(viewModel.liveActiveControlIndex.intValue)
-                    if (def != null && !stateVal.isStudioRendering && stateVal.contourBitmap != null) {
-                        val currentVal = viewModel.activeControlDisplayValue.floatValue
-                        val range = def.min..def.max
-                        val steps = (((def.max - def.min) / def.step) - 1).toInt().coerceAtLeast(0)
-                        progressBarRangeInfo = ProgressBarRangeInfo(
-                            current = currentVal,
-                            range = range,
-                            steps = steps
-                        )
-                        setProgress { targetValue ->
-                            val clamped = targetValue.coerceIn(def.min, def.max)
-                            viewModel.onRawValueUpdate(def.id, clamped)
-                            viewModel.onValueLiveUpdate(def.id, clamped)
-                            viewModel.onCommitScrub(def.id, currentVal, clamped)
-                            true
-                        }
-                    }
-                }
-                .twoAxisPreviewPointerInput(
-                    key = viewModel,
-                    isReducedMotion = isReducedMotion,
-                    liveActiveControlIndex = viewModel.liveActiveControlIndex,
-                    liveMenuVisible = viewModel.liveMenuVisible,
-                    host = stageHost,
-                    inspectScaleState = inspectScaleState,
-                    inspectOffsetState = inspectOffsetState,
-                    viewportHolder = viewportHolder,
-                    settleJobHolder = settleJobHolder,
-                    coroutineScope = coroutineScope,
-                    view = view,
-                    gestureSensitivity = settings.gestureSensitivity,
-                    hapticEnabled = settings.hapticFeedbackEnabled
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            val sizeSource = referenceBitmap ?: uiState.previewWorkingBitmap
-            if (sizeSource != null) {
-                val stageW = constraints.maxWidth.toFloat()
-                val stageH = constraints.maxHeight.toFloat()
-                val availableW = stageW * 0.92f
-                val availableH = stageH * 0.92f
-                val scale = minOf(availableW / sizeSource.width, availableH / sizeSource.height)
-                val drawW = sizeSource.width * scale
-                val drawH = sizeSource.height * scale
-                viewportHolder.update(stageW, stageH, drawW, drawH)
-                val drawWDp = with(density) { drawW.toDp() }
-                val drawHDp = with(density) { drawH.toDp() }
-
-                val activeStyleId = uiState.selectedStyleId ?: com.tulip.app.data.model.NeuralStylePresets.DEFAULT_STYLE_ID
-                androidx.compose.runtime.key(activeStyleId) {
-                    NeuralLineArtPreviewStage(
-                        referenceBitmap = referenceBitmap,
-                        previewWorkingBitmap = uiState.previewWorkingBitmap,
-                        contourBitmap = uiState.contourBitmap,
-                        selectedStyleId = activeStyleId,
-                        isScrubbing = uiState.isScrubbing,
-                        isCompareHolding = uiState.isCompareHolding,
-                        isStudioRendering = uiState.isStudioRendering,
-                        isReducedMotion = isReducedMotion,
-                        isDarkPreviewBg = isDarkPreviewBg,
-                        currentValues = uiState.currentValues,
-                        liveParams = viewModel.liveParamStates,
-                        inspectScaleState = inspectScaleState,
-                        inspectOffsetState = inspectOffsetState,
-                        drawWDp = drawWDp,
-                        drawHDp = drawHDp,
-                        drawWPx = drawW,
-                        drawHPx = drawH
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .systemGestureExclusion()
-            )
-
-            if (!uiState.isStudioRendering && uiState.contourBitmap != null && uiState.controls.isNotEmpty()) {
-                FloatingParameterMenu(
-                    visibleState = viewModel.liveMenuVisible,
-                    controls = uiState.controls,
-                    highlightedIndexState = viewModel.liveHighlightedIndex,
-                    liveMenuPosition = viewModel.liveMenuPosition,
-                    currentValues = uiState.currentValues,
-                    isReducedMotion = isReducedMotion,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            TwoAxisFirstRunGhostHint(
-                visible = uiState.isFirstRunHintVisible &&
-                    !uiState.isStudioRendering &&
-                    uiState.contourBitmap != null &&
-                    !uiState.isScrubbing &&
-                    !uiState.isCompareHolding,
-                liveMenuVisible = viewModel.liveMenuVisible,
-                modifier = Modifier.align(Alignment.Center)
-            )
-
-            // Compact White / Black preview backdrop toggle
-            if (!uiState.isStudioRendering && !uiState.isCompareHolding && !uiState.isScrubbing) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xCC161120))
-                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(999.dp))
-                        .padding(3.dp)
-                ) {
-                    listOf(false to "White", true to "Black").forEach { (dark, label) ->
-                        val active = isDarkPreviewBg == dark
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (active) MaterialTheme.colorScheme.primary
-                                    else Color.Transparent
-                                )
-                                .clickable { isDarkPreviewBg = dark }
-                                .padding(horizontal = 9.dp, vertical = 5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(if (dark) Color.Black else Color.White)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            )
-                            Text(
-                                text = label,
-                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 11.sp,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // --- Bottom Tray ---
-        val secondaryChromeAlpha = remember { Animatable(1f) }
-        LaunchedEffect(uiState.isScrubbing, isReducedMotion) {
-            snapshotFlow { Pair(uiState.isScrubbing, viewModel.liveMenuVisible.value) }
-                .collectLatest { (scrubbing, menuOpen) ->
-                    val target = when {
-                        scrubbing -> 0.45f
-                        menuOpen -> 0.55f
-                        else -> 1.0f
-                    }
-                    if (isReducedMotion) {
-                        secondaryChromeAlpha.snapTo(target)
-                    } else if (target == 1.0f) {
-                        secondaryChromeAlpha.animateTo(
-                            targetValue = target,
-                            animationSpec = tween(
-                                durationMillis = 220,
-                                easing = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
-                            )
-                        )
-                    } else {
-                        secondaryChromeAlpha.animateTo(
-                            targetValue = target,
-                            animationSpec = tween(durationMillis = 100)
-                        )
-                    }
-                }
-        }
-
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(vertical = 10.dp)
-            ) {
-                if (!uiState.isStudioRendering && uiState.contourBitmap != null && uiState.controls.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .systemGestureExclusion()
-                    ) {
-                        FilterBottomHud(
-                            controls = uiState.controls,
-                            activeControlIndexState = viewModel.liveActiveControlIndex,
-                            highlightedIndexState = viewModel.liveHighlightedIndex,
-                            isVerticalMenuOpenState = viewModel.liveMenuVisible,
-                            isScrubbing = uiState.isScrubbing,
-                            isReducedMotion = isReducedMotion,
-                            rawValueState = viewModel.activeControlRawValue,
-                            displayValueState = viewModel.activeControlDisplayValue,
-                            liveParams = viewModel.liveParamStates,
-                            onOpenParameterList = { viewModel.onToggleParameterSheet(true) }
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-            }
-        }
-        }
-    }
-
-    if (isStyleEditorOpen && uiState.isParameterSheetOpen && !uiState.isStudioRendering && uiState.contourBitmap != null) {
-        FilterParameterModalSheet(
-            controls = uiState.controls,
-            activeControlIndex = viewModel.liveActiveControlIndex.intValue,
-            currentValues = uiState.currentValues,
-            onSelectControl = { idx -> viewModel.onSelectControlIndex(idx) },
-            onDismiss = { viewModel.onToggleParameterSheet(false) }
-        )
     }
 
     if (showExitConfirmDialog) {
@@ -717,7 +366,6 @@ fun NeuralLineArtScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NeuralStylePreviewCard(
     style: NeuralStylePreset,
@@ -738,8 +386,7 @@ private fun NeuralStylePreviewCard(
     inMemoryThumb: Bitmap?,
     loadThumbnail: suspend (String, String) -> Bitmap?,
     onToggleSelect: () -> Unit,
-    onRerender: () -> Unit,
-    onOpenEditor: () -> Unit
+    onRerender: () -> Unit
 ) {
     val isEnabled = isCached || isQueued || isStudioAvailable
     val interaction = remember { MutableInteractionSource() }
@@ -788,13 +435,11 @@ private fun NeuralStylePreviewCard(
                 shape = shape
             )
             .background(MaterialTheme.colorScheme.surface)
-            .combinedClickable(
+            .clickable(
                 enabled = isEnabled,
                 interactionSource = interaction,
                 indication = LocalIndication.current,
-                onClick = onToggleSelect,
-                onLongClickLabel = "Edit style",
-                onLongClick = onOpenEditor
+                onClick = onToggleSelect
             )
     ) {
         Crossfade(
@@ -1124,303 +769,3 @@ fun MagicDotMatrixOverlay(
     }
 }
 
-@Composable
-private fun NeuralLineArtPreviewStage(
-    referenceBitmap: Bitmap?,
-    previewWorkingBitmap: Bitmap?,
-    contourBitmap: Bitmap?,
-    selectedStyleId: String,
-    isScrubbing: Boolean,
-    isCompareHolding: Boolean,
-    isStudioRendering: Boolean,
-    isReducedMotion: Boolean,
-    isDarkPreviewBg: Boolean,
-    currentValues: Map<String, Float>,
-    liveParams: Map<String, FloatState>,
-    inspectScaleState: FloatState,
-    inspectOffsetState: State<Offset>,
-    drawWDp: Dp,
-    drawHDp: Dp,
-    drawWPx: Float,
-    drawHPx: Float
-) {
-    val fullImageBitmap = remember(selectedStyleId, referenceBitmap) { referenceBitmap?.asImageBitmap() }
-    val rawContourImageBitmap = remember(selectedStyleId, contourBitmap) { contourBitmap?.asImageBitmap() }
-    val contourInvertFilter = remember {
-        ColorFilter.colorMatrix(
-            ColorMatrix(
-                floatArrayOf(
-                    -1f, 0f, 0f, 0f, 255f,
-                    0f, -1f, 0f, 0f, 255f,
-                    0f, 0f, -1f, 0f, 255f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-        )
-    }
-    LaunchedEffect(referenceBitmap) {
-        referenceBitmap?.prepareToDraw()
-    }
-    LaunchedEffect(previewWorkingBitmap) {
-        previewWorkingBitmap?.prepareToDraw()
-    }
-    LaunchedEffect(contourBitmap) {
-        contourBitmap?.prepareToDraw()
-    }
-
-    val directDrawer = remember(selectedStyleId, previewWorkingBitmap) {
-        previewWorkingBitmap?.let { Shaders.NeuralLineArtDirectDrawer(it) }
-    }
-
-    val showSolidBackdrop = !isStudioRendering && !isCompareHolding && contourBitmap != null
-    val committedShaderMix = remember(currentValues) {
-        NeuralLineArtControls.shaderMixFactor(currentValues)
-    }
-    val isPureNeutralIdle = !isScrubbing &&
-        !isStudioRendering &&
-        !isCompareHolding &&
-        contourBitmap != null &&
-        committedShaderMix <= 0.001f
-
-    val fullResRenderEffect = remember(
-        selectedStyleId,
-        currentValues,
-        contourBitmap,
-        isCompareHolding,
-        isStudioRendering,
-        isPureNeutralIdle,
-        drawWPx,
-        drawHPx
-    ) {
-        if (isStudioRendering || isCompareHolding || isPureNeutralIdle || contourBitmap == null) {
-            null
-        } else {
-            Shaders.createNeuralLineArtRenderEffect(
-                width = drawWPx,
-                height = drawHPx,
-                contourBitmap = contourBitmap,
-                state = NeuralLineArtState(
-                    isEnabled = true,
-                    styleId = selectedStyleId,
-                    values = currentValues
-                )
-            )?.asComposeRenderEffect()
-        }
-    }
-
-    val showProxyOverlay = directDrawer != null &&
-        contourBitmap != null &&
-        !isStudioRendering &&
-        !isCompareHolding &&
-        isScrubbing
-
-    fun currentLiveShaderMix(): Float {
-        if (!isScrubbing) return committedShaderMix
-        return NeuralLineArtControls.shaderMixFactorFromFloats(
-            intensity = liveParams[NeuralLineArtControls.ID_INTENSITY]?.floatValue ?: 100f,
-            strength = liveParams[NeuralLineArtControls.ID_STRENGTH]?.floatValue ?: 1f,
-            thickness = liveParams[NeuralLineArtControls.ID_THICKNESS]?.floatValue ?: 30f,
-            cleanup = liveParams[NeuralLineArtControls.ID_CLEANUP]?.floatValue ?: 0f,
-            saturation = liveParams[NeuralLineArtControls.ID_SATURATION]?.floatValue ?: 0f,
-            lightness = liveParams[NeuralLineArtControls.ID_LIGHTNESS]?.floatValue ?: 0f
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .size(drawWDp, drawHDp)
-            .graphicsLayer {
-                scaleX = inspectScaleState.floatValue
-                scaleY = inspectScaleState.floatValue
-                val offset = inspectOffsetState.value
-                translationX = offset.x
-                translationY = offset.y
-            }
-            .drawBehind {
-                if (showSolidBackdrop) {
-                    drawRect(color = if (isDarkPreviewBg) Color.Black else Color.White)
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        if (!isStudioRendering && !isCompareHolding && rawContourImageBitmap != null) {
-            Image(
-                bitmap = rawContourImageBitmap,
-                contentDescription = "Neural Line Art Preview",
-                contentScale = ContentScale.Fit,
-                colorFilter = if (isDarkPreviewBg) null else contourInvertFilter,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = (1f - currentLiveShaderMix()).coerceIn(0f, 1f)
-                    }
-                    .drawWithContent {
-                        drawContent()
-                        if (BuildConfig.DEBUG && !isScrubbing && isPureNeutralIdle) {
-                            DebugTelemetry.onPreviewStageDrawn(isFullRes = true)
-                        }
-                    }
-            )
-        }
-        if (fullImageBitmap != null && (!isPureNeutralIdle || isCompareHolding || isStudioRendering)) {
-            Image(
-                bitmap = fullImageBitmap,
-                contentDescription = "Neural Line Art Preview",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        drawContent()
-                        if (BuildConfig.DEBUG && !isScrubbing && !isPureNeutralIdle) {
-                            DebugTelemetry.onPreviewStageDrawn(isFullRes = true)
-                        }
-                    }
-                    .graphicsLayer {
-                        alpha = when {
-                            isCompareHolding || isStudioRendering -> 1f
-                            showProxyOverlay -> 0f
-                            else -> committedShaderMix
-                        }
-                        this.renderEffect = fullResRenderEffect
-                        if (fullResRenderEffect != null) {
-                            compositingStrategy = CompositingStrategy.Offscreen
-                        }
-                    }
-            )
-        }
-
-        if (showProxyOverlay) {
-            val proxyBmp = previewWorkingBitmap!!
-            val proxyW = proxyBmp.width.toFloat().coerceAtLeast(1f)
-            val proxyH = proxyBmp.height.toFloat().coerceAtLeast(1f)
-            val density = LocalDensity.current
-            val proxyWDp = with(density) { proxyW.toDp() }
-            val proxyHDp = with(density) { proxyH.toDp() }
-
-            Canvas(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .size(proxyWDp, proxyHDp)
-                    .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = drawWPx / proxyW
-                        scaleY = drawHPx / proxyH
-                        alpha = currentLiveShaderMix()
-                    }
-            ) {
-                drawIntoCanvas { canvas ->
-                    val drawn = directDrawer!!.draw(
-                        canvas = canvas.nativeCanvas,
-                        drawWidth = size.width,
-                        drawHeight = size.height,
-                        contourBitmap = contourBitmap,
-                        liveParams = liveParams
-                    )
-                    if (drawn && BuildConfig.DEBUG) {
-                        DebugTelemetry.onPreviewStageDrawn(isFullRes = false)
-                    }
-                }
-            }
-        }
-
-        if (isStudioRendering) {
-            NeuralStudioRenderingOverlay(
-                isReducedMotion = isReducedMotion,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}
-
-/**
- * Custom GPU-friendly Compose Canvas loading experience shown strictly while PC Studio renders:
- * centered 3-arc morphing ink-ribbon orbit over a soft dark scrim.
- */
-@Composable
-private fun NeuralStudioRenderingOverlay(
-    isReducedMotion: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val scrimColor = MaterialTheme.colorScheme.background
-
-    if (isReducedMotion) {
-        Canvas(modifier = modifier) {
-            drawRect(color = scrimColor.copy(alpha = 0.4f))
-            val radius = minOf(size.width, size.height) * 0.14f
-            val center = Offset(size.width * 0.5f, size.height * 0.5f)
-            drawCircle(
-                color = primaryColor.copy(alpha = 0.55f),
-                radius = radius,
-                center = center,
-                style = Stroke(width = 2.5.dp.toPx())
-            )
-        }
-        return
-    }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "neuralStudioRender")
-    val orbitAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "orbitAngle"
-    )
-    val breath by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "breath"
-    )
-
-    Canvas(modifier = modifier) {
-        drawRect(color = scrimColor.copy(alpha = 0.4f))
-
-        // Multi-arc morphing ink-ribbon orbit
-        val baseRadius = minOf(size.width, size.height) * 0.13f
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val strokeMain = 2.8.dp.toPx()
-        val strokeFine = 1.8.dp.toPx()
-
-        drawArc(
-            color = primaryColor.copy(alpha = 0.85f * breath),
-            startAngle = orbitAngle,
-            sweepAngle = 110f + 45f * breath,
-            useCenter = false,
-            topLeft = Offset(cx - baseRadius, cy - baseRadius),
-            size = Size(baseRadius * 2f, baseRadius * 2f),
-            style = Stroke(width = strokeMain, cap = StrokeCap.Round)
-        )
-
-        val r2 = baseRadius * 0.72f
-        drawArc(
-            color = primaryColor.copy(alpha = 0.90f),
-            startAngle = -orbitAngle * 1.35f + 90f,
-            sweepAngle = 140f - 35f * breath,
-            useCenter = false,
-            topLeft = Offset(cx - r2, cy - r2),
-            size = Size(r2 * 2f, r2 * 2f),
-            style = Stroke(width = strokeFine, cap = StrokeCap.Round)
-        )
-
-        val r3 = baseRadius * 1.28f
-        drawArc(
-            color = onSurfaceColor.copy(alpha = 0.45f * breath),
-            startAngle = orbitAngle * 0.7f + 210f,
-            sweepAngle = 75f + 40f * breath,
-            useCenter = false,
-            topLeft = Offset(cx - r3, cy - r3),
-            size = Size(r3 * 2f, r3 * 2f),
-            style = Stroke(width = strokeFine, cap = StrokeCap.Round)
-        )
-    }
-}
