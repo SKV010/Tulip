@@ -2,6 +2,7 @@ package com.tulip.app
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +44,8 @@ import com.tulip.app.ui.neurallineart.NeuralLineArtViewModel
 import com.tulip.app.ui.settings.SettingsScreen
 import com.tulip.app.ui.settings.SettingsViewModel
 import com.tulip.app.ui.theme.TulipTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 enum class Screen {
     HOME,
@@ -58,7 +61,9 @@ enum class Screen {
 @Composable
 fun TulipApp(
     modifier: Modifier = Modifier,
-    editorViewModel: EditorViewModel = viewModel()
+    editorViewModel: EditorViewModel = viewModel(),
+    sharedImageEventFlow: StateFlow<SharedImageEvent?> = remember { MutableStateFlow(null) },
+    onSharedImageConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var currentScreen by remember { mutableStateOf(Screen.HOME) }
@@ -99,6 +104,21 @@ fun TulipApp(
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
+    }
+
+    val incomingSharedEvent by sharedImageEventFlow.collectAsState()
+    LaunchedEffect(incomingSharedEvent?.id) {
+        val event = incomingSharedEvent ?: return@LaunchedEffect
+        onSharedImageConsumed()
+        homeViewModel.importImageFromUri(
+            uri = event.uri,
+            onError = {
+                Toast.makeText(context, "Could not open shared image", Toast.LENGTH_SHORT).show()
+            },
+            onSaved = { savedPath ->
+                onProceedWithImage(savedPath)
+            }
+        )
     }
 
     // Unified Back handling (auto-apply sub-screens on exit)

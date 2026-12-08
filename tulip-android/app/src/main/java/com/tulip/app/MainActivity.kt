@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,12 +12,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.ui.geometry.Offset
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import com.tulip.app.data.model.GestureTarget
 import com.tulip.app.ui.editor.EditorViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class SharedImageEvent(
+    val id: Long,
+    val uri: Uri
+)
 
 class MainActivity : ComponentActivity() {
 
     private val editorViewModel: EditorViewModel by viewModels()
+    private val _sharedImageEvent = MutableStateFlow<SharedImageEvent?>(null)
     private var debugReceiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,8 +73,44 @@ class MainActivity : ComponentActivity() {
             )
         }
 
+        handleIncomingIntent(intent)
+
         setContent {
-            TulipApp(editorViewModel = editorViewModel)
+            TulipApp(
+                editorViewModel = editorViewModel,
+                sharedImageEventFlow = _sharedImageEvent.asStateFlow(),
+                onSharedImageConsumed = { _sharedImageEvent.value = null }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val uri = extractSharedImageUri(intent) ?: return
+        _sharedImageEvent.value = SharedImageEvent(id = System.nanoTime(), uri = uri)
+        intent?.action = null
+        intent?.data = null
+        intent?.removeExtra(Intent.EXTRA_STREAM)
+        intent?.clipData = null
+    }
+
+    private fun extractSharedImageUri(intent: Intent?): Uri? {
+        if (intent == null) return null
+        return when (intent.action) {
+            Intent.ACTION_SEND -> {
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            }
+            Intent.ACTION_VIEW -> {
+                intent.data
+                    ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            }
+            else -> null
         }
     }
 

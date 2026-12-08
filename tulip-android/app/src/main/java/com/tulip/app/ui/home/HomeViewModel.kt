@@ -48,12 +48,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(isSettingsDialogOpen = false)
     }
 
-    fun importImageFromUri(uri: Uri, onSaved: (String) -> Unit) {
+    fun importImageFromUri(
+        uri: Uri,
+        onError: (Throwable) -> Unit = {},
+        onSaved: (String) -> Unit
+    ) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isImporting = true)
             try {
                 val saved = repository.saveImageFromUri(uri)
                 onSaved(saved.filePath)
+            } catch (t: Throwable) {
+                onError(t)
             } finally {
                 _uiState.value = _uiState.value.copy(isImporting = false)
             }

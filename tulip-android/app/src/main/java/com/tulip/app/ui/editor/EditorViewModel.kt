@@ -248,9 +248,18 @@ class EditorViewModel @JvmOverloads constructor(
         neuralLineArtJob = null
         breakdownSmoothingJob?.cancel()
         breakdownSmoothingJob = null
+        undoRedoManager.clear()
         _uiState.update {
             it.copy(
                 imagePath = path,
+                canUndo = false,
+                canRedo = false,
+                cameraTransform = Transform2D(),
+                gridTransform = Transform2D(),
+                activeBottomTab = null,
+                isToolsMenuOpen = false,
+                activeToolsSubMenu = null,
+                isBreakdownColorDrawerOpen = false,
                 sketchGuideBitmap = null,
                 isComputingSketchGuide = false,
                 neuralLineArtContourBitmap = null,
