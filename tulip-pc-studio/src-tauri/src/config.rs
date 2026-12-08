@@ -38,7 +38,7 @@ pub fn is_valid_theme_id(id: &str) -> bool {
 pub struct StudioConfig {
     #[serde(default = "default_theme_id")]
     pub theme_id: String,
-    pub backend: String, // "auto", "cuda_server", "cuda_cli", "vulkan"
+    pub backend: String, // "auto", "cuda_server", "cuda_cli"
     pub resolution: u32, // 512, 768, 1024, 1280, 1536
     pub steps: u32,      // 2..=8
     pub cfg_scale: f32,  // 1.0
@@ -103,7 +103,7 @@ pub struct StudioPaths {
     pub history_dir: PathBuf,
     pub cuda_sd_server: PathBuf,
     pub cuda_sd_cli: PathBuf,
-    pub vulkan_sd_cli: PathBuf,
+
     pub diffusion_model: PathBuf,
     pub llm_model: PathBuf,
     pub vae_model: PathBuf,
@@ -145,14 +145,14 @@ impl StudioPaths {
             } else {
                 bin_dir.join("sd-cli.exe")
             };
-            let vulkan_sd_cli = bin_dir.join("sd-cli.exe");
+
 
             Self {
                 config_path: data_dir.join("config.json"),
                 history_dir: outputs_dir.clone(),
                 cuda_sd_server,
                 cuda_sd_cli,
-                vulkan_sd_cli,
+
                 diffusion_model: models_dir.join("flux-2-klein-4b-Q3_K_M.gguf"),
                 llm_model: models_dir.join("Qwen3-4B-Q4_K_M.gguf"),
                 vae_model: models_dir.join("flux2-vae.safetensors"),
@@ -184,7 +184,7 @@ impl StudioPaths {
                 history_dir,
                 cuda_sd_server: base_dir.join("bin_cuda").join("sd-server.exe"),
                 cuda_sd_cli: base_dir.join("bin_cuda").join("sd-cli.exe"),
-                vulkan_sd_cli: bin_dir.join("sd-cli.exe"),
+
                 diffusion_model: models_dir.join("flux-2-klein-4b-Q3_K_M.gguf"),
                 llm_model: models_dir.join("Qwen3-4B-Q4_K_M.gguf"),
                 vae_model: models_dir.join("flux2-vae.safetensors"),
@@ -210,7 +210,7 @@ impl StudioPaths {
                 missing.push(format!("{}: {}", label, p.display()));
             }
         }
-        if !self.cuda_sd_cli.exists() && !self.vulkan_sd_cli.exists() {
+        if !self.cuda_sd_cli.exists() {
             missing.push("No sd-cli.exe found in bin/ or bin_cuda/".to_string());
         }
         missing

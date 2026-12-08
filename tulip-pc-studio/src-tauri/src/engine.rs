@@ -1044,7 +1044,7 @@ where
 
                 let (next_w, next_h) = compute_studio_dimensions(src_w, src_h, next_res);
                 let reason = match shortfall_mb {
-                    Some(s) => format!("Vulkan/CUDA VRAM short by {:.0} MB", s),
+                    Some(s) => format!("CUDA VRAM short by {:.0} MB", s),
                     None => "VRAM/RAM capacity exceeded".to_string(),
                 };
                 log_fn(&format!(
@@ -1117,7 +1117,7 @@ where
     let backend_pref = config.backend.as_str();
     let allow_server = backend_pref == "auto" || backend_pref == "cuda_server";
     let allow_cuda_cli = backend_pref == "auto" || backend_pref == "cuda_cli";
-    let allow_vulkan = backend_pref == "auto" || backend_pref == "vulkan";
+
 
     let (mut srv_disabled, mut cuda_disabled) = {
         let st = engine.lock();
@@ -1148,8 +1148,8 @@ where
     if backend_pref == "cuda_cli" && !paths.cuda_sd_cli.exists() {
         return Err(RenderError::Failed("bin_cuda/sd-cli.exe not found".to_string()));
     }
-    if backend_pref == "vulkan" && !paths.vulkan_sd_cli.exists() {
-        return Err(RenderError::Failed("bin/sd-cli.exe not found".to_string()));
+    if backend_pref == "vulkan" {
+        return Err(RenderError::Failed("Vulkan backend is not supported in CUDA 12-only mode".to_string()));
     }
 
     // Tier 1: Persistent CUDA 12 sd-server.exe (with 1-time fresh-server retry on 500/error)
@@ -1232,7 +1232,7 @@ where
                         || err_msg.contains("compute failed")
                         || err_msg.contains("prompt encoding failed")
                     {
-                        st.cuda_disabled = true;
+                        st.sd_server_disabled = true;
                     } else {
                         st.sd_server_disabled = true;
                     }
@@ -1301,43 +1301,12 @@ where
 
         if is_oom_output(last_rc, &tmp_out, &last_out) {
             if backend_pref == "auto" {
-                engine.lock().cuda_disabled = true;
-                log_fn("[STUDIO] CUDA12 commit/RAM limit hit; switching to Vulkan disk backend...");
+                engine.lock().sd_server_disabled = true;
+                log_fn("[STUDIO] CUDA12 commit/RAM limit hit; recovery will retry at lower resolution...");
             }
         }
     }
 
-    // Tier 3: Vulkan sd-cli.exe (--params-backend disk)
-    let output_ready = tmp_out.exists()
-        && fs::metadata(&tmp_out).map(|m| m.len() > 0).unwrap_or(false);
-    if !output_ready && allow_vulkan && paths.vulkan_sd_cli.exists() {
-        log_fn(&format!(
-            "[STUDIO] Rendering {}x{} -> {}x{} (Vulkan disk)...",
-            src_w, src_h, target_w, target_h
-        ));
-        let eng = engine.clone();
-        let p = paths.clone();
-        let cli = paths.vulkan_sd_cli.clone();
-        let tin = tmp_in.clone();
-        let tout = tmp_out.clone();
-        let pr = prompt.to_string();
-        let steps = config.steps;
-        let cfg = config.cfg_scale;
-        let (rc, txt, el, canc) = tokio::task::spawn_blocking(move || {
-            run_sd_cli_sync(&eng, &p, &cli, true, force_low_vram, target_w, target_h, steps, cfg, &tin, &tout, &pr)
-        })
-        .await
-        .map_err(|e| RenderError::Failed(e.to_string()))?;
-
-        if canc {
-            cleanup();
-            return Err(RenderError::Cancelled);
-        }
-        last_rc = rc;
-        last_out = txt;
-        last_elapsed = el;
-        backend_used = "Vulkan sd-cli".to_string();
-    }
 
     let result = if last_rc == 0
         && tmp_out.exists()

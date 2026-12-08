@@ -178,12 +178,12 @@
                   <div class="advanced-body">
                     <div class="form-grid-3">
                       <label class="field">
-                        <span>Backend</span>
-                        <select id="cfg-backend">
-                          <option value="auto">Auto (CUDA → CLI → Vulkan)</option>
-                          <option value="cuda_server">CUDA 12 sd-server (Warm)</option>
-                          <option value="cuda_cli">CUDA 12 sd-cli</option>
-                          <option value="vulkan">Vulkan sd-cli (Disk)</option>
+                        <span>Performance Mode</span>
+                        <select id="cfg-backend" title="Automatically balances speed and GPU memory usage.">
+                          <option value="auto">Auto (Recommended)</option>
+                          <option value="cuda_server">Fast (Keep Loaded)</option>
+                          <option value="cuda_cli">Low VRAM (Save Memory)</option>
+
                         </select>
                       </label>
                       <label class="field">
@@ -231,7 +231,7 @@
               <div class="telemetry-top">
                 <div class="tel-title-group">
                   <span class="tel-gpu-name" id="tel-gpu-name">Detecting GPU…</span>
-                  <span class="status-chip warn" id="commit-warn-chip" hidden title="Free commit memory below 4096 MB — CUDA 12 will auto-fallback to Vulkan disk backend">Low Commit (&lt;4 GB)</span>
+                  <span class="status-chip warn" id="commit-warn-chip" hidden title="Free commit memory below 4096 MB — CUDA 12 may fall back to lower resolution">Low Commit (&lt;4 GB)</span>
                 </div>
                 <span class="tel-badge tabular" id="tel-gpu-temp">-- °C · --%</span>
               </div>
@@ -420,7 +420,7 @@
           <span class="sb-item tabular" id="sb-renders">0 renders</span>
           <span class="sb-item tabular" id="sb-errors">0 errors</span>
         </div>
-        <div class="sb-right muted" id="sb-backend">Backend: Auto</div>
+        <div class="sb-right muted" id="sb-backend">Mode: Auto (Recommended)</div>
       </footer>
     </div>
   </div>

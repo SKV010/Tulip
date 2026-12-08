@@ -91,7 +91,7 @@ async function refreshStatus() {
       sdLabel.textContent = 'CUDA Warm';
     } else {
       sdDot.className = 'dot off';
-      sdLabel.textContent = st.cuda_disabled ? 'Vulkan Mode' : 'Idle';
+      sdLabel.textContent = st.sd_server_disabled ? 'CUDA CLI' : 'Idle';
     }
 
     // Missing files warning
@@ -194,12 +194,12 @@ function renderConfig(cfg) {
   });
 
   const backendLabels = {
-    auto: 'Auto',
-    cuda_server: 'CUDA 12 sd-server',
-    cuda_cli: 'CUDA 12 sd-cli',
-    vulkan: 'Vulkan sd-cli',
+    auto: 'Auto (Recommended)',
+    cuda_server: 'Fast (Keep Loaded)',
+    cuda_cli: 'Low VRAM (Save Memory)',
+
   };
-  document.getElementById('sb-backend').textContent = 'Backend: ' + (backendLabels[cfg.backend] || cfg.backend);
+  document.getElementById('sb-backend').textContent = 'Mode: ' + (backendLabels[cfg.backend] || cfg.backend);
 }
 
 async function saveConfigFromUI() {
@@ -325,10 +325,12 @@ function updateElapsedDisplays() {
 }
 
 function formatBackendBadge(backendUsed, cfgBackend) {
-  const b = backendUsed || cfgBackend || 'auto';
+  const b = (backendUsed || cfgBackend || 'auto').toLowerCase();
+  if (b.includes('server')) return 'Fast (Keep Loaded)';
+  if (b.includes('cli')) return 'Low VRAM (Save Memory)';
   if (b.includes('cuda')) return 'CUDA 12';
-  if (b.includes('vulkan')) return 'Vulkan';
-  return 'Auto';
+
+  return 'Auto (Recommended)';
 }
 
 function renderQueue(q) {
@@ -437,7 +439,7 @@ function renderQueue(q) {
         <div class="job-card">
           <div class="job-meta" style="min-width:0;flex:1">
             <strong>${escapeHtml(j.style_id)} · ${j.resolution}px</strong>
-            <span class="muted tabular">${escapeHtml(j.source)} · ${j.elapsed_secs.toFixed(1)}s ${j.backend_used ? '· ' + escapeHtml(j.backend_used) : ''} ${errSummary ? '· ' + escapeHtml(errSummary) : ''}</span>
+            <span class="muted tabular">${escapeHtml(j.source)} · ${j.elapsed_secs.toFixed(1)}s ${j.backend_used ? '· ' + escapeHtml(formatBackendBadge(j.backend_used)) : ''} ${errSummary ? '· ' + escapeHtml(errSummary) : ''}</span>
             ${errDetails}
           </div>
           <div class="job-actions">
